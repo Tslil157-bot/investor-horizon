@@ -1,7 +1,8 @@
 import { Investor, STATUS_LABELS, STATUS_COLORS, SECTOR_COLORS, InvestorStatus } from '@/types/investor';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { X, Trash2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 interface InvestorDetailProps {
@@ -9,11 +10,12 @@ interface InvestorDetailProps {
   onClose: () => void;
   onUpdateStatus: (id: string, status: InvestorStatus) => void;
   onUpdateNotes: (id: string, notes: string) => void;
+  onDelete: (id: string) => void;
 }
 
 const statuses: InvestorStatus[] = ['prospect', 'warm-intro', 'first-meeting', 'follow-up', 'due-diligence', 'term-sheet', 'closed', 'passed'];
 
-const InvestorDetail = ({ investor, onClose, onUpdateStatus, onUpdateNotes }: InvestorDetailProps) => {
+const InvestorDetail = ({ investor, onClose, onUpdateStatus, onUpdateNotes, onDelete }: InvestorDetailProps) => {
   return (
     <motion.div
       initial={{ opacity: 0, x: -20 }}
@@ -78,6 +80,22 @@ const InvestorDetail = ({ investor, onClose, onUpdateStatus, onUpdateNotes }: In
             placeholder="תיעוד הערות..."
             className="text-sm min-h-[120px] resize-none"
           />
+        </div>
+
+        <div className="pt-3 border-t border-border">
+          <Button
+            variant="destructive"
+            size="sm"
+            className="w-full h-8 gap-1.5 text-xs"
+            onClick={() => {
+              if (confirm('האם למחוק את הפנייה?')) {
+                onDelete(investor.id);
+              }
+            }}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            מחק פנייה
+          </Button>
         </div>
       </div>
     </motion.div>
