@@ -15,7 +15,7 @@ interface InvestorDetailProps {
 
 const statuses: InvestorStatus[] = ['prospect', 'warm-intro', 'first-meeting', 'follow-up', 'due-diligence', 'term-sheet', 'closed', 'passed'];
 
-const InvestorDetail = ({ investor, onClose, onUpdateStatus, onUpdateNotes }: InvestorDetailProps) => {
+const InvestorDetail = ({ investor, onClose, onUpdateStatus, onUpdateNotes, onDelete }: InvestorDetailProps) => {
   return (
     <motion.div
       initial={{ opacity: 0, x: -20 }}
