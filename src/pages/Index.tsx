@@ -3,18 +3,26 @@ import { Plus, Search } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import AppSidebar from '@/components/AppSidebar';
 import InvestorTable from '@/components/InvestorTable';
 import InvestorDetail from '@/components/InvestorDetail';
 import AddInvestorDialog from '@/components/AddInvestorDialog';
+import DevCompanyTable from '@/components/DevCompanyTable';
+import DevCompanyDetail from '@/components/DevCompanyDetail';
+import AddDevCompanyDialog from '@/components/AddDevCompanyDialog';
 import FunnelSummary from '@/components/FunnelSummary';
-import { Investor, Sector, InvestorStatus, MOCK_INVESTORS } from '@/types/investor';
+import { Investor, Sector, InvestorStatus, MOCK_INVESTORS, DevCompany, DevCompanyStatus, MOCK_DEV_COMPANIES } from '@/types/investor';
 
 const Index = () => {
+  const [activeTab, setActiveTab] = useState<'investors' | 'dev-companies'>('investors');
   const [investors, setInvestors] = useState<Investor[]>(MOCK_INVESTORS);
+  const [devCompanies, setDevCompanies] = useState<DevCompany[]>(MOCK_DEV_COMPANIES);
   const [selectedSector, setSelectedSector] = useState<Sector | 'all'>('all');
   const [selectedInvestor, setSelectedInvestor] = useState<Investor | null>(null);
+  const [selectedDevCompany, setSelectedDevCompany] = useState<DevCompany | null>(null);
   const [showAddDialog, setShowAddDialog] = useState(false);
+  const [showAddDevDialog, setShowAddDevDialog] = useState(false);
   const [search, setSearch] = useState('');
 
   const sectorCounts = useMemo(() => {
@@ -33,8 +41,18 @@ const Index = () => {
     return list;
   }, [investors, selectedSector, search]);
 
+  const filteredDevCompanies = useMemo(() => {
+    if (!search.trim()) return devCompanies;
+    const q = search.trim().toLowerCase();
+    return devCompanies.filter(c => c.name.toLowerCase().includes(q) || c.specialty.toLowerCase().includes(q) || c.contact.toLowerCase().includes(q));
+  }, [devCompanies, search]);
+
   const handleAdd = useCallback((data: Omit<Investor, 'id'>) => {
     setInvestors(prev => [...prev, { ...data, id: crypto.randomUUID() }]);
+  }, []);
+
+  const handleAddDevCompany = useCallback((data: Omit<DevCompany, 'id'>) => {
+    setDevCompanies(prev => [...prev, { ...data, id: crypto.randomUUID() }]);
   }, []);
 
   const handleUpdateStatus = useCallback((id: string, status: InvestorStatus) => {
@@ -47,36 +65,66 @@ const Index = () => {
     setSelectedInvestor(prev => prev?.id === id ? { ...prev, notes } : prev);
   }, []);
 
+  const handleDeleteInvestor = useCallback((id: string) => {
+    setInvestors(prev => prev.filter(i => i.id !== id));
+    setSelectedInvestor(null);
+  }, []);
+
+  const handleUpdateDevStatus = useCallback((id: string, status: DevCompanyStatus) => {
+    setDevCompanies(prev => prev.map(c => c.id === id ? { ...c, status } : c));
+    setSelectedDevCompany(prev => prev?.id === id ? { ...prev, status } : prev);
+  }, []);
+
+  const handleUpdateDevNotes = useCallback((id: string, notes: string) => {
+    setDevCompanies(prev => prev.map(c => c.id === id ? { ...c, notes } : c));
+    setSelectedDevCompany(prev => prev?.id === id ? { ...prev, notes } : prev);
+  }, []);
+
+  const handleDeleteDevCompany = useCallback((id: string) => {
+    setDevCompanies(prev => prev.filter(c => c.id !== id));
+    setSelectedDevCompany(null);
+  }, []);
+
+  // Clear selections when switching tabs
+  useEffect(() => {
+    setSelectedInvestor(null);
+    setSelectedDevCompany(null);
+    setSearch('');
+  }, [activeTab]);
+
   // Keyboard shortcut: N to open add dialog
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) {
         e.preventDefault();
-        setShowAddDialog(true);
+        if (activeTab === 'investors') setShowAddDialog(true);
+        else setShowAddDevDialog(true);
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, []);
+  }, [activeTab]);
 
   return (
     <div className="flex h-screen overflow-hidden" dir="rtl">
-      <AppSidebar
-        selectedSector={selectedSector}
-        onSectorChange={setSelectedSector}
-        sectorCounts={sectorCounts}
-        totalCount={investors.length}
-      />
+      {activeTab === 'investors' && (
+        <AppSidebar
+          selectedSector={selectedSector}
+          onSectorChange={setSelectedSector}
+          sectorCounts={sectorCounts}
+          totalCount={investors.length}
+        />
+      )}
 
       <main className="flex-1 flex flex-col min-w-0">
         <header className="px-6 py-4 border-b border-border flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 flex-1 min-w-0">
-            <div>
-              <h2 className="text-base font-semibold text-foreground">
-                {selectedSector === 'all' ? 'כל המשקיעים' : selectedSector}
-              </h2>
-              <p className="text-xs text-muted-foreground">{filtered.length} פניות</p>
-            </div>
+            <Tabs value={activeTab} onValueChange={v => setActiveTab(v as 'investors' | 'dev-companies')}>
+              <TabsList className="h-8">
+                <TabsTrigger value="investors" className="text-xs px-3 h-7">משקיעים</TabsTrigger>
+                <TabsTrigger value="dev-companies" className="text-xs px-3 h-7">חברות פיתוח</TabsTrigger>
+              </TabsList>
+            </Tabs>
             <div className="relative max-w-[240px] flex-1">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
               <Input
@@ -88,27 +136,48 @@ const Index = () => {
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <FunnelSummary investors={selectedSector === 'all' ? investors : filtered} />
-            <Button onClick={() => setShowAddDialog(true)} size="sm" className="h-8 gap-1.5 text-sm">
+            {activeTab === 'investors' && (
+              <FunnelSummary investors={selectedSector === 'all' ? investors : filtered} />
+            )}
+            <Button
+              onClick={() => activeTab === 'investors' ? setShowAddDialog(true) : setShowAddDevDialog(true)}
+              size="sm"
+              className="h-8 gap-1.5 text-sm"
+            >
               <Plus className="w-3.5 h-3.5" />
-              תיעוד פנייה
+              {activeTab === 'investors' ? 'תיעוד פנייה' : 'חברה חדשה'}
             </Button>
           </div>
         </header>
 
         <div className="flex-1 flex overflow-hidden">
           <div className="flex-1 overflow-y-auto">
-            <InvestorTable investors={filtered} onSelectInvestor={setSelectedInvestor} />
+            {activeTab === 'investors' ? (
+              <InvestorTable investors={filtered} onSelectInvestor={setSelectedInvestor} />
+            ) : (
+              <DevCompanyTable companies={filteredDevCompanies} onSelectCompany={setSelectedDevCompany} />
+            )}
           </div>
 
           <AnimatePresence>
-            {selectedInvestor && (
+            {activeTab === 'investors' && selectedInvestor && (
               <InvestorDetail
                 key={selectedInvestor.id}
                 investor={selectedInvestor}
                 onClose={() => setSelectedInvestor(null)}
                 onUpdateStatus={handleUpdateStatus}
                 onUpdateNotes={handleUpdateNotes}
+                onDelete={handleDeleteInvestor}
+              />
+            )}
+            {activeTab === 'dev-companies' && selectedDevCompany && (
+              <DevCompanyDetail
+                key={selectedDevCompany.id}
+                company={selectedDevCompany}
+                onClose={() => setSelectedDevCompany(null)}
+                onUpdateStatus={handleUpdateDevStatus}
+                onUpdateNotes={handleUpdateDevNotes}
+                onDelete={handleDeleteDevCompany}
               />
             )}
           </AnimatePresence>
@@ -116,6 +185,7 @@ const Index = () => {
       </main>
 
       <AddInvestorDialog open={showAddDialog} onOpenChange={setShowAddDialog} onAdd={handleAdd} />
+      <AddDevCompanyDialog open={showAddDevDialog} onOpenChange={setShowAddDevDialog} onAdd={handleAddDevCompany} />
     </div>
   );
 };
