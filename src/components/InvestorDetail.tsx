@@ -81,6 +81,22 @@ const InvestorDetail = ({ investor, onClose, onUpdateStatus, onUpdateNotes, onDe
             className="text-sm min-h-[120px] resize-none"
           />
         </div>
+
+        <div className="pt-3 border-t border-border">
+          <Button
+            variant="destructive"
+            size="sm"
+            className="w-full h-8 gap-1.5 text-xs"
+            onClick={() => {
+              if (confirm('האם למחוק את הפנייה?')) {
+                onDelete(investor.id);
+              }
+            }}
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            מחק פנייה
+          </Button>
+        </div>
       </div>
     </motion.div>
   );
