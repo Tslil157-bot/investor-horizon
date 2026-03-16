@@ -65,6 +65,50 @@ export const SECTOR_COLORS: Record<Sector, string> = {
 
 export const SECTORS: Sector[] = ['FinTech', 'AI/ML', 'HealthTech', 'Cybersecurity', 'SaaS', 'DeepTech', 'CleanTech', 'EdTech'];
 
+// === Dev Company Types ===
+export type DevCompanyStatus = 
+  | 'prospect'
+  | 'initial-contact'
+  | 'proposal'
+  | 'negotiation'
+  | 'signed'
+  | 'rejected';
+
+export interface DevCompany {
+  id: string;
+  name: string;
+  specialty: string;
+  status: DevCompanyStatus;
+  priceRange: string;
+  contact: string;
+  lastContact: string;
+  notes: string;
+}
+
+export const DEV_STATUS_LABELS: Record<DevCompanyStatus, string> = {
+  'prospect': 'פרוספקט',
+  'initial-contact': 'יצירת קשר',
+  'proposal': 'הצעת מחיר',
+  'negotiation': 'משא ומתן',
+  'signed': 'נחתם',
+  'rejected': 'נדחה',
+};
+
+export const DEV_STATUS_COLORS: Record<DevCompanyStatus, string> = {
+  'prospect': 'bg-muted text-muted-foreground',
+  'initial-contact': 'bg-amber-50 text-amber-700',
+  'proposal': 'bg-blue-50 text-blue-700',
+  'negotiation': 'bg-purple-50 text-purple-700',
+  'signed': 'bg-emerald-100 text-emerald-800',
+  'rejected': 'bg-red-50 text-red-500',
+};
+
+export const MOCK_DEV_COMPANIES: DevCompany[] = [
+  { id: 'd1', name: 'Wix Engineering', specialty: 'Full-Stack Web', status: 'proposal', priceRange: '$50-80K', contact: 'אבי כהן', lastContact: 'היום', notes: 'שלחו הצעת מחיר ראשונית' },
+  { id: 'd2', name: 'Tikal', specialty: 'Cloud & DevOps', status: 'initial-contact', priceRange: '$60-100K', contact: 'דני לוי', lastContact: '3 ימים', notes: 'ממתינים לפגישה' },
+  { id: 'd3', name: 'Lightricks Dev', specialty: 'Mobile Apps', status: 'prospect', priceRange: '$40-70K', contact: 'כנס Startup Nation', lastContact: 'שבוע', notes: '' },
+];
+
 export const MOCK_INVESTORS: Investor[] = [
   { id: '1', name: 'Aleph VC', fund: 'Aleph', sector: 'FinTech', status: 'first-meeting', avgCheck: '$2-5M', referral: 'דנה כהן', lastContact: '2 ימים', notes: 'מעוניינים, ביקשו deck מעודכן' },
   { id: '2', name: 'Sequoia Capital', fund: 'Sequoia', sector: 'AI/ML', status: 'warm-intro', avgCheck: '$5-15M', referral: 'יוסי לוי', lastContact: '5 ימים', notes: 'ממתינים להכרות דרך יוסי' },

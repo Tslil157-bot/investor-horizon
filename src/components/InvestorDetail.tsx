@@ -1,7 +1,8 @@
 import { Investor, STATUS_LABELS, STATUS_COLORS, SECTOR_COLORS, InvestorStatus } from '@/types/investor';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { X, Trash2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 interface InvestorDetailProps {
@@ -9,6 +10,7 @@ interface InvestorDetailProps {
   onClose: () => void;
   onUpdateStatus: (id: string, status: InvestorStatus) => void;
   onUpdateNotes: (id: string, notes: string) => void;
+  onDelete: (id: string) => void;
 }
 
 const statuses: InvestorStatus[] = ['prospect', 'warm-intro', 'first-meeting', 'follow-up', 'due-diligence', 'term-sheet', 'closed', 'passed'];
