@@ -132,6 +132,7 @@ const Index = () => {
               <TabsList className="h-8">
                 <TabsTrigger value="investors" className="text-xs px-3 h-7">משקיעים</TabsTrigger>
                 <TabsTrigger value="dev-companies" className="text-xs px-3 h-7">חברות פיתוח</TabsTrigger>
+                <TabsTrigger value="tasks" className="text-xs px-3 h-7">משימות</TabsTrigger>
               </TabsList>
             </Tabs>
             <div className="relative max-w-[240px] flex-1">
