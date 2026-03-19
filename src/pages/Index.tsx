@@ -82,6 +82,11 @@ const Index = () => {
     setSelectedDevCompany(prev => prev?.id === id ? { ...prev, notes } : prev);
   }, []);
 
+  const handleDeleteDevCompany = useCallback((id: string) => {
+    setDevCompanies(prev => prev.filter(c => c.id !== id));
+    setSelectedDevCompany(null);
+  }, []);
+
   const handleAddTask = useCallback((data: Omit<CrmTask, 'id'>) => {
     setTasks(prev => [...prev, { ...data, id: crypto.randomUUID() }]);
   }, []);
