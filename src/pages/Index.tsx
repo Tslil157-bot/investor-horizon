@@ -12,12 +12,14 @@ import DevCompanyTable from '@/components/DevCompanyTable';
 import DevCompanyDetail from '@/components/DevCompanyDetail';
 import AddDevCompanyDialog from '@/components/AddDevCompanyDialog';
 import FunnelSummary from '@/components/FunnelSummary';
-import { Investor, Sector, InvestorStatus, MOCK_INVESTORS, DevCompany, DevCompanyStatus, MOCK_DEV_COMPANIES } from '@/types/investor';
+import TasksTab from '@/components/TasksTab';
+import { Investor, Sector, InvestorStatus, MOCK_INVESTORS, DevCompany, DevCompanyStatus, MOCK_DEV_COMPANIES, CrmTask, MOCK_TASKS } from '@/types/investor';
 
 const Index = () => {
-  const [activeTab, setActiveTab] = useState<'investors' | 'dev-companies'>('investors');
+  const [activeTab, setActiveTab] = useState<'investors' | 'dev-companies' | 'tasks'>('investors');
   const [investors, setInvestors] = useState<Investor[]>(MOCK_INVESTORS);
   const [devCompanies, setDevCompanies] = useState<DevCompany[]>(MOCK_DEV_COMPANIES);
+  const [tasks, setTasks] = useState<CrmTask[]>(MOCK_TASKS);
   const [selectedSector, setSelectedSector] = useState<Sector | 'all'>('all');
   const [selectedInvestor, setSelectedInvestor] = useState<Investor | null>(null);
   const [selectedDevCompany, setSelectedDevCompany] = useState<DevCompany | null>(null);
@@ -85,6 +87,18 @@ const Index = () => {
     setSelectedDevCompany(null);
   }, []);
 
+  const handleAddTask = useCallback((data: Omit<CrmTask, 'id'>) => {
+    setTasks(prev => [...prev, { ...data, id: crypto.randomUUID() }]);
+  }, []);
+
+  const handleDeleteTask = useCallback((id: string) => {
+    setTasks(prev => prev.filter(t => t.id !== id));
+  }, []);
+
+  const handleToggleTask = useCallback((id: string) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+  }, []);
+
   // Clear selections when switching tabs
   useEffect(() => {
     setSelectedInvestor(null);
@@ -123,6 +137,7 @@ const Index = () => {
               <TabsList className="h-8">
                 <TabsTrigger value="investors" className="text-xs px-3 h-7">משקיעים</TabsTrigger>
                 <TabsTrigger value="dev-companies" className="text-xs px-3 h-7">חברות פיתוח</TabsTrigger>
+                <TabsTrigger value="tasks" className="text-xs px-3 h-7">משימות</TabsTrigger>
               </TabsList>
             </Tabs>
             <div className="relative max-w-[240px] flex-1">
@@ -139,23 +154,33 @@ const Index = () => {
             {activeTab === 'investors' && (
               <FunnelSummary investors={selectedSector === 'all' ? investors : filtered} />
             )}
-            <Button
-              onClick={() => activeTab === 'investors' ? setShowAddDialog(true) : setShowAddDevDialog(true)}
-              size="sm"
-              className="h-8 gap-1.5 text-sm"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              {activeTab === 'investors' ? 'תיעוד פנייה' : 'חברה חדשה'}
-            </Button>
+            {activeTab !== 'tasks' && (
+              <Button
+                onClick={() => activeTab === 'investors' ? setShowAddDialog(true) : setShowAddDevDialog(true)}
+                size="sm"
+                className="h-8 gap-1.5 text-sm"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                {activeTab === 'investors' ? 'תיעוד פנייה' : 'חברה חדשה'}
+              </Button>
+            )}
           </div>
         </header>
 
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex overflow-hidden relative">
           <div className="flex-1 overflow-y-auto">
             {activeTab === 'investors' ? (
               <InvestorTable investors={filtered} onSelectInvestor={setSelectedInvestor} />
-            ) : (
+            ) : activeTab === 'dev-companies' ? (
               <DevCompanyTable companies={filteredDevCompanies} onSelectCompany={setSelectedDevCompany} />
+            ) : (
+              <TasksTab
+                tasks={tasks}
+                onAddTask={handleAddTask}
+                onDeleteTask={handleDeleteTask}
+                onToggleTask={handleToggleTask}
+                search={search}
+              />
             )}
           </div>
 

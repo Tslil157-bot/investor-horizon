@@ -103,6 +103,44 @@ export const DEV_STATUS_COLORS: Record<DevCompanyStatus, string> = {
   'rejected': 'bg-red-50 text-red-500',
 };
 
+// === Task Types ===
+export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
+
+export interface DocLink {
+  url: string;
+  label: string;
+}
+
+export interface CrmTask {
+  id: string;
+  title: string;
+  description: string;
+  deadline?: string;
+  priority: TaskPriority;
+  completed: boolean;
+  docLinks: DocLink[];
+}
+
+export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
+  low: 'נמוכה',
+  medium: 'בינונית',
+  high: 'גבוהה',
+  urgent: 'דחופה',
+};
+
+export const TASK_PRIORITY_COLORS: Record<TaskPriority, string> = {
+  low: 'bg-muted text-muted-foreground',
+  medium: 'bg-blue-50 text-blue-700',
+  high: 'bg-amber-50 text-amber-700',
+  urgent: 'bg-red-50 text-red-600',
+};
+
+export const MOCK_TASKS: CrmTask[] = [
+  { id: 't1', title: 'לשלוח deck מעודכן ל-Aleph', description: 'הם ביקשו גרסה עם תחזית רבעון 3', deadline: '2026-03-22', priority: 'high', completed: false, docLinks: [{ url: 'https://docs.google.com/presentation', label: 'Pitch Deck' }] },
+  { id: 't2', title: 'להכין data room', description: 'JVP בשלב DD', deadline: '2026-03-25', priority: 'urgent', completed: false, docLinks: [] },
+  { id: 't3', title: 'לבדוק תנאי term sheet של Viola', description: '', deadline: '2026-03-20', priority: 'high', completed: false, docLinks: [{ url: 'https://drive.google.com/term-sheet', label: 'Term Sheet' }] },
+];
+
 export const MOCK_DEV_COMPANIES: DevCompany[] = [
   { id: 'd1', name: 'Wix Engineering', specialty: 'Full-Stack Web', status: 'proposal', priceRange: '$50-80K', contact: 'אבי כהן', lastContact: 'היום', notes: 'שלחו הצעת מחיר ראשונית' },
   { id: 'd2', name: 'Tikal', specialty: 'Cloud & DevOps', status: 'initial-contact', priceRange: '$60-100K', contact: 'דני לוי', lastContact: '3 ימים', notes: 'ממתינים לפגישה' },
