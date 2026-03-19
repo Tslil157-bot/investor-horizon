@@ -162,12 +162,20 @@ const Index = () => {
           </div>
         </header>
 
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex-1 flex overflow-hidden relative">
           <div className="flex-1 overflow-y-auto">
             {activeTab === 'investors' ? (
               <InvestorTable investors={filtered} onSelectInvestor={setSelectedInvestor} />
-            ) : (
+            ) : activeTab === 'dev-companies' ? (
               <DevCompanyTable companies={filteredDevCompanies} onSelectCompany={setSelectedDevCompany} />
+            ) : (
+              <TasksTab
+                tasks={tasks}
+                onAddTask={handleAddTask}
+                onDeleteTask={handleDeleteTask}
+                onToggleTask={handleToggleTask}
+                search={search}
+              />
             )}
           </div>
 
