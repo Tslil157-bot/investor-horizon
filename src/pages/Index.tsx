@@ -91,6 +91,10 @@ const Index = () => {
     setTasks(prev => [...prev, { ...data, id: crypto.randomUUID() }]);
   }, []);
 
+  const handleEditTask = useCallback((id: string, data: Partial<Omit<CrmTask, 'id'>>) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, ...data } : t));
+  }, []);
+
   const handleDeleteTask = useCallback((id: string) => {
     setTasks(prev => prev.filter(t => t.id !== id));
   }, []);
@@ -177,6 +181,7 @@ const Index = () => {
               <TasksTab
                 tasks={tasks}
                 onAddTask={handleAddTask}
+                onEditTask={handleEditTask}
                 onDeleteTask={handleDeleteTask}
                 onToggleTask={handleToggleTask}
                 search={search}
