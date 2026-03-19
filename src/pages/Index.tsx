@@ -149,14 +149,16 @@ const Index = () => {
             {activeTab === 'investors' && (
               <FunnelSummary investors={selectedSector === 'all' ? investors : filtered} />
             )}
-            <Button
-              onClick={() => activeTab === 'investors' ? setShowAddDialog(true) : setShowAddDevDialog(true)}
-              size="sm"
-              className="h-8 gap-1.5 text-sm"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              {activeTab === 'investors' ? 'תיעוד פנייה' : 'חברה חדשה'}
-            </Button>
+            {activeTab !== 'tasks' && (
+              <Button
+                onClick={() => activeTab === 'investors' ? setShowAddDialog(true) : setShowAddDevDialog(true)}
+                size="sm"
+                className="h-8 gap-1.5 text-sm"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                {activeTab === 'investors' ? 'תיעוד פנייה' : 'חברה חדשה'}
+              </Button>
+            )}
           </div>
         </header>
 
