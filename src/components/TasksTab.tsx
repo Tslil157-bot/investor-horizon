@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Plus, Trash2, ExternalLink, Calendar, CheckCircle2, Circle, Clock } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, Calendar, CheckCircle2, Circle, Clock, Pencil } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,13 +13,15 @@ import { CrmTask, TaskPriority, TASK_PRIORITY_LABELS, TASK_PRIORITY_COLORS } fro
 interface TasksTabProps {
   tasks: CrmTask[];
   onAddTask: (task: Omit<CrmTask, 'id'>) => void;
+  onEditTask: (id: string, task: Partial<Omit<CrmTask, 'id'>>) => void;
   onDeleteTask: (id: string) => void;
   onToggleTask: (id: string) => void;
   search: string;
 }
 
-const TasksTab = ({ tasks, onAddTask, onDeleteTask, onToggleTask, search }: TasksTabProps) => {
-  const [showAddDialog, setShowAddDialog] = useState(false);
+const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, search }: TasksTabProps) => {
+  const [showDialog, setShowDialog] = useState(false);
+  const [editingTask, setEditingTask] = useState<CrmTask | null>(null);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [deadline, setDeadline] = useState('');
@@ -38,31 +40,56 @@ const TasksTab = ({ tasks, onAddTask, onDeleteTask, onToggleTask, search }: Task
     return 0;
   });
 
+  const resetForm = () => {
+    setTitle('');
+    setDescription('');
+    setDeadline('');
+    setPriority('medium');
+    setDocLinks('');
+    setEditingTask(null);
+  };
+
+  const openAdd = () => {
+    resetForm();
+    setShowDialog(true);
+  };
+
+  const openEdit = (task: CrmTask) => {
+    setEditingTask(task);
+    setTitle(task.title);
+    setDescription(task.description);
+    setDeadline(task.deadline || '');
+    setPriority(task.priority);
+    setDocLinks(task.docLinks.map(l => l.url).join('\n'));
+    setShowDialog(true);
+  };
+
   const handleSubmit = useCallback(() => {
     if (!title.trim()) return;
     const links = docLinks.split('\n').map(l => l.trim()).filter(Boolean).map(url => ({
       url,
       label: url.replace(/^https?:\/\//, '').split('/')[0],
     }));
-    onAddTask({
+    const data = {
       title: title.trim(),
       description: description.trim(),
       deadline: deadline || undefined,
       priority,
-      completed: false,
+      completed: editingTask?.completed ?? false,
       docLinks: links,
-    });
-    setTitle('');
-    setDescription('');
-    setDeadline('');
-    setPriority('medium');
-    setDocLinks('');
-    setShowAddDialog(false);
-  }, [title, description, deadline, priority, docLinks, onAddTask]);
+    };
+    if (editingTask) {
+      onEditTask(editingTask.id, data);
+    } else {
+      onAddTask(data);
+    }
+    resetForm();
+    setShowDialog(false);
+  }, [title, description, deadline, priority, docLinks, onAddTask, onEditTask, editingTask]);
 
-  const isOverdue = (deadline?: string) => {
-    if (!deadline) return false;
-    return new Date(deadline) < new Date(new Date().toDateString());
+  const isOverdue = (dl?: string) => {
+    if (!dl) return false;
+    return new Date(dl) < new Date(new Date().toDateString());
   };
 
   const formatDate = (dateStr?: string) => {
@@ -99,7 +126,7 @@ const TasksTab = ({ tasks, onAddTask, onDeleteTask, onToggleTask, search }: Task
                     )}
                   </button>
 
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 cursor-pointer" onClick={() => openEdit(task)}>
                     <div className="flex items-center gap-2 mb-0.5">
                       <span className={`text-sm font-medium ${task.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
                         {task.title}
@@ -107,6 +134,11 @@ const TasksTab = ({ tasks, onAddTask, onDeleteTask, onToggleTask, search }: Task
                       <Badge className={`text-[10px] px-1.5 py-0 h-4 ${TASK_PRIORITY_COLORS[task.priority]}`}>
                         {TASK_PRIORITY_LABELS[task.priority]}
                       </Badge>
+                      {task.completed && (
+                        <Badge variant="outline" className="text-[10px] px-1.5 py-0 h-4 text-emerald-600 border-emerald-200">
+                          הושלמה
+                        </Badge>
+                      )}
                     </div>
                     {task.description && (
                       <p className="text-xs text-muted-foreground mb-1 truncate">{task.description}</p>
@@ -126,6 +158,7 @@ const TasksTab = ({ tasks, onAddTask, onDeleteTask, onToggleTask, search }: Task
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex items-center gap-1 text-xs text-primary hover:underline"
+                          onClick={e => e.stopPropagation()}
                         >
                           <ExternalLink className="w-3 h-3" />
                           {link.label}
@@ -134,12 +167,14 @@ const TasksTab = ({ tasks, onAddTask, onDeleteTask, onToggleTask, search }: Task
                     </div>
                   </div>
 
-                  <button
-                    onClick={() => { if (confirm('למחוק את המשימה?')) onDeleteTask(task.id); }}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity mt-0.5"
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive transition-colors" />
-                  </button>
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity mt-0.5">
+                    <button onClick={() => openEdit(task)}>
+                      <Pencil className="w-3.5 h-3.5 text-muted-foreground hover:text-foreground transition-colors" />
+                    </button>
+                    <button onClick={() => { if (confirm('למחוק את המשימה?')) onDeleteTask(task.id); }}>
+                      <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive transition-colors" />
+                    </button>
+                  </div>
                 </motion.div>
               ))}
             </AnimatePresence>
@@ -147,19 +182,17 @@ const TasksTab = ({ tasks, onAddTask, onDeleteTask, onToggleTask, search }: Task
         )}
       </div>
 
-      {/* Add Task FAB */}
       <div className="absolute bottom-6 left-6">
-        <Button onClick={() => setShowAddDialog(true)} size="sm" className="h-9 gap-1.5 shadow-lg">
+        <Button onClick={openAdd} size="sm" className="h-9 gap-1.5 shadow-lg">
           <Plus className="w-4 h-4" />
           משימה חדשה
         </Button>
       </div>
 
-      {/* Add Task Dialog */}
-      <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
+      <Dialog open={showDialog} onOpenChange={(open) => { setShowDialog(open); if (!open) resetForm(); }}>
         <DialogContent className="sm:max-w-md" dir="rtl">
           <DialogHeader>
-            <DialogTitle>משימה חדשה</DialogTitle>
+            <DialogTitle>{editingTask ? 'עריכת משימה' : 'משימה חדשה'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div>
@@ -202,7 +235,9 @@ const TasksTab = ({ tasks, onAddTask, onDeleteTask, onToggleTask, search }: Task
             </div>
           </div>
           <DialogFooter>
-            <Button onClick={handleSubmit} disabled={!title.trim()} className="w-full">הוספה</Button>
+            <Button onClick={handleSubmit} disabled={!title.trim()} className="w-full">
+              {editingTask ? 'שמירה' : 'הוספה'}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

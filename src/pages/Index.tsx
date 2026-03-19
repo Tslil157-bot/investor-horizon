@@ -181,6 +181,7 @@ const Index = () => {
               <TasksTab
                 tasks={tasks}
                 onAddTask={handleAddTask}
+                onEditTask={handleEditTask}
                 onDeleteTask={handleDeleteTask}
                 onToggleTask={handleToggleTask}
                 search={search}
