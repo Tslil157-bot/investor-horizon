@@ -82,9 +82,16 @@ const Index = () => {
     setSelectedDevCompany(prev => prev?.id === id ? { ...prev, notes } : prev);
   }, []);
 
-  const handleDeleteDevCompany = useCallback((id: string) => {
-    setDevCompanies(prev => prev.filter(c => c.id !== id));
-    setSelectedDevCompany(null);
+  const handleAddTask = useCallback((data: Omit<CrmTask, 'id'>) => {
+    setTasks(prev => [...prev, { ...data, id: crypto.randomUUID() }]);
+  }, []);
+
+  const handleDeleteTask = useCallback((id: string) => {
+    setTasks(prev => prev.filter(t => t.id !== id));
+  }, []);
+
+  const handleToggleTask = useCallback((id: string) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
   }, []);
 
   // Clear selections when switching tabs
