@@ -16,7 +16,7 @@ import TasksTab from '@/components/TasksTab';
 import { Investor, Sector, InvestorStatus, MOCK_INVESTORS, DevCompany, DevCompanyStatus, MOCK_DEV_COMPANIES, CrmTask, MOCK_TASKS } from '@/types/investor';
 
 const Index = () => {
-  const [activeTab, setActiveTab] = useState<'investors' | 'dev-companies'>('investors');
+  const [activeTab, setActiveTab] = useState<'investors' | 'dev-companies' | 'tasks'>('investors');
   const [investors, setInvestors] = useState<Investor[]>(MOCK_INVESTORS);
   const [devCompanies, setDevCompanies] = useState<DevCompany[]>(MOCK_DEV_COMPANIES);
   const [selectedSector, setSelectedSector] = useState<Sector | 'all'>('all');
