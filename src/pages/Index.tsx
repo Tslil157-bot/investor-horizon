@@ -12,7 +12,8 @@ import DevCompanyTable from '@/components/DevCompanyTable';
 import DevCompanyDetail from '@/components/DevCompanyDetail';
 import AddDevCompanyDialog from '@/components/AddDevCompanyDialog';
 import FunnelSummary from '@/components/FunnelSummary';
-import { Investor, Sector, InvestorStatus, MOCK_INVESTORS, DevCompany, DevCompanyStatus, MOCK_DEV_COMPANIES } from '@/types/investor';
+import TasksTab from '@/components/TasksTab';
+import { Investor, Sector, InvestorStatus, MOCK_INVESTORS, DevCompany, DevCompanyStatus, MOCK_DEV_COMPANIES, CrmTask, MOCK_TASKS } from '@/types/investor';
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState<'investors' | 'dev-companies'>('investors');
