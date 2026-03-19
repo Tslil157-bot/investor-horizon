@@ -19,6 +19,7 @@ const Index = () => {
   const [activeTab, setActiveTab] = useState<'investors' | 'dev-companies' | 'tasks'>('investors');
   const [investors, setInvestors] = useState<Investor[]>(MOCK_INVESTORS);
   const [devCompanies, setDevCompanies] = useState<DevCompany[]>(MOCK_DEV_COMPANIES);
+  const [tasks, setTasks] = useState<CrmTask[]>(MOCK_TASKS);
   const [selectedSector, setSelectedSector] = useState<Sector | 'all'>('all');
   const [selectedInvestor, setSelectedInvestor] = useState<Investor | null>(null);
   const [selectedDevCompany, setSelectedDevCompany] = useState<DevCompany | null>(null);
