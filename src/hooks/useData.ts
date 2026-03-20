@@ -1,0 +1,225 @@
+import { useCallback } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { Investor, DevCompany, CrmTask, InvestorStatus, DevCompanyStatus, Sector, DocLink, TaskPriority } from '@/types/investor';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+// ===== Investors =====
+export const useInvestors = () => {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['investors', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('investors')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data || []).map(row => ({
+        id: row.id,
+        name: row.name,
+        fund: row.fund,
+        sector: row.sector as Sector,
+        status: row.status as InvestorStatus,
+        avgCheck: row.avg_check,
+        referral: row.referral,
+        lastContact: row.last_contact,
+        notes: row.notes,
+      })) as Investor[];
+    },
+    enabled: !!user,
+  });
+};
+
+export const useAddInvestor = () => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: Omit<Investor, 'id'>) => {
+      const { error } = await supabase.from('investors').insert({
+        user_id: user!.id,
+        name: data.name,
+        fund: data.fund,
+        sector: data.sector,
+        status: data.status,
+        avg_check: data.avgCheck,
+        referral: data.referral,
+        last_contact: data.lastContact,
+        notes: data.notes,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['investors'] }),
+  });
+};
+
+export const useUpdateInvestor = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...data }: { id: string; status?: InvestorStatus; notes?: string }) => {
+      const update: Record<string, any> = {};
+      if (data.status !== undefined) update.status = data.status;
+      if (data.notes !== undefined) update.notes = data.notes;
+      const { error } = await supabase.from('investors').update(update).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['investors'] }),
+  });
+};
+
+export const useDeleteInvestor = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('investors').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['investors'] }),
+  });
+};
+
+// ===== Dev Companies =====
+export const useDevCompanies = () => {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['dev_companies', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('dev_companies')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data || []).map(row => ({
+        id: row.id,
+        name: row.name,
+        specialty: row.specialty,
+        status: row.status as DevCompanyStatus,
+        priceRange: row.price_range,
+        contact: row.contact,
+        lastContact: row.last_contact,
+        notes: row.notes,
+      })) as DevCompany[];
+    },
+    enabled: !!user,
+  });
+};
+
+export const useAddDevCompany = () => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: Omit<DevCompany, 'id'>) => {
+      const { error } = await supabase.from('dev_companies').insert({
+        user_id: user!.id,
+        name: data.name,
+        specialty: data.specialty,
+        status: data.status,
+        price_range: data.priceRange,
+        contact: data.contact,
+        last_contact: data.lastContact,
+        notes: data.notes,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['dev_companies'] }),
+  });
+};
+
+export const useUpdateDevCompany = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...data }: { id: string; status?: DevCompanyStatus; notes?: string }) => {
+      const update: Record<string, any> = {};
+      if (data.status !== undefined) update.status = data.status;
+      if (data.notes !== undefined) update.notes = data.notes;
+      const { error } = await supabase.from('dev_companies').update(update).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['dev_companies'] }),
+  });
+};
+
+export const useDeleteDevCompany = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('dev_companies').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['dev_companies'] }),
+  });
+};
+
+// ===== Tasks =====
+export const useTasks = () => {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['tasks', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('tasks')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data || []).map(row => ({
+        id: row.id,
+        title: row.title,
+        description: row.description,
+        deadline: row.deadline || undefined,
+        priority: row.priority as TaskPriority,
+        completed: row.completed,
+        docLinks: (row.doc_links as DocLink[]) || [],
+      })) as CrmTask[];
+    },
+    enabled: !!user,
+  });
+};
+
+export const useAddTask = () => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: Omit<CrmTask, 'id'>) => {
+      const { error } = await supabase.from('tasks').insert({
+        user_id: user!.id,
+        title: data.title,
+        description: data.description,
+        deadline: data.deadline || null,
+        priority: data.priority,
+        completed: data.completed,
+        doc_links: data.docLinks as any,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }),
+  });
+};
+
+export const useUpdateTask = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...data }: { id: string } & Partial<Omit<CrmTask, 'id'>>) => {
+      const update: Record<string, any> = {};
+      if (data.title !== undefined) update.title = data.title;
+      if (data.description !== undefined) update.description = data.description;
+      if (data.deadline !== undefined) update.deadline = data.deadline || null;
+      if (data.priority !== undefined) update.priority = data.priority;
+      if (data.completed !== undefined) update.completed = data.completed;
+      if (data.docLinks !== undefined) update.doc_links = data.docLinks;
+      const { error } = await supabase.from('tasks').update(update).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }),
+  });
+};
+
+export const useDeleteTask = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('tasks').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }),
+  });
+};
