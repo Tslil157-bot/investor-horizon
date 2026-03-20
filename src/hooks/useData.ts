@@ -168,7 +168,7 @@ export const useTasks = () => {
         deadline: row.deadline || undefined,
         priority: row.priority as TaskPriority,
         completed: row.completed,
-        docLinks: (row.doc_links as DocLink[]) || [],
+        docLinks: (row.doc_links as unknown as DocLink[]) || [],
       })) as CrmTask[];
     },
     enabled: !!user,
