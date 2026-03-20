@@ -1,9 +1,15 @@
-import { useState, useMemo, useEffect, useCallback } from 'react';
-import { Plus, Search } from 'lucide-react';
+import { useState, useMemo, useEffect } from 'react';
+import { Plus, Search, LogOut } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { useAuth } from '@/hooks/useAuth';
+import {
+  useInvestors, useAddInvestor, useUpdateInvestor, useDeleteInvestor,
+  useDevCompanies, useAddDevCompany, useUpdateDevCompany, useDeleteDevCompany,
+  useTasks, useAddTask, useUpdateTask, useDeleteTask,
+} from '@/hooks/useData';
 import AppSidebar from '@/components/AppSidebar';
 import InvestorTable from '@/components/InvestorTable';
 import InvestorDetail from '@/components/InvestorDetail';
@@ -13,19 +19,33 @@ import DevCompanyDetail from '@/components/DevCompanyDetail';
 import AddDevCompanyDialog from '@/components/AddDevCompanyDialog';
 import FunnelSummary from '@/components/FunnelSummary';
 import TasksTab from '@/components/TasksTab';
-import { Investor, Sector, InvestorStatus, MOCK_INVESTORS, DevCompany, DevCompanyStatus, MOCK_DEV_COMPANIES, CrmTask, MOCK_TASKS } from '@/types/investor';
+import { Investor, Sector, InvestorStatus, DevCompany, DevCompanyStatus, CrmTask } from '@/types/investor';
 
 const Index = () => {
+  const { signOut } = useAuth();
   const [activeTab, setActiveTab] = useState<'investors' | 'dev-companies' | 'tasks'>('investors');
-  const [investors, setInvestors] = useState<Investor[]>(MOCK_INVESTORS);
-  const [devCompanies, setDevCompanies] = useState<DevCompany[]>(MOCK_DEV_COMPANIES);
-  const [tasks, setTasks] = useState<CrmTask[]>(MOCK_TASKS);
   const [selectedSector, setSelectedSector] = useState<Sector | 'all'>('all');
   const [selectedInvestor, setSelectedInvestor] = useState<Investor | null>(null);
   const [selectedDevCompany, setSelectedDevCompany] = useState<DevCompany | null>(null);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [showAddDevDialog, setShowAddDevDialog] = useState(false);
   const [search, setSearch] = useState('');
+
+  // Data hooks
+  const { data: investors = [] } = useInvestors();
+  const addInvestor = useAddInvestor();
+  const updateInvestor = useUpdateInvestor();
+  const deleteInvestor = useDeleteInvestor();
+
+  const { data: devCompanies = [] } = useDevCompanies();
+  const addDevCompany = useAddDevCompany();
+  const updateDevCompany = useUpdateDevCompany();
+  const deleteDevCompany = useDeleteDevCompany();
+
+  const { data: tasks = [] } = useTasks();
+  const addTask = useAddTask();
+  const updateTask = useUpdateTask();
+  const deleteTask = useDeleteTask();
 
   const sectorCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -49,79 +69,40 @@ const Index = () => {
     return devCompanies.filter(c => c.name.toLowerCase().includes(q) || c.specialty.toLowerCase().includes(q) || c.contact.toLowerCase().includes(q));
   }, [devCompanies, search]);
 
-  const handleAdd = useCallback((data: Omit<Investor, 'id'>) => {
-    setInvestors(prev => [...prev, { ...data, id: crypto.randomUUID() }]);
-  }, []);
-
-  const handleAddDevCompany = useCallback((data: Omit<DevCompany, 'id'>) => {
-    setDevCompanies(prev => [...prev, { ...data, id: crypto.randomUUID() }]);
-  }, []);
-
-  const handleUpdateStatus = useCallback((id: string, status: InvestorStatus) => {
-    setInvestors(prev => prev.map(i => i.id === id ? { ...i, status } : i));
-    setSelectedInvestor(prev => prev?.id === id ? { ...prev, status } : prev);
-  }, []);
-
-  const handleUpdateNotes = useCallback((id: string, notes: string) => {
-    setInvestors(prev => prev.map(i => i.id === id ? { ...i, notes } : i));
-    setSelectedInvestor(prev => prev?.id === id ? { ...prev, notes } : prev);
-  }, []);
-
-  const handleDeleteInvestor = useCallback((id: string) => {
-    setInvestors(prev => prev.filter(i => i.id !== id));
-    setSelectedInvestor(null);
-  }, []);
-
-  const handleUpdateDevStatus = useCallback((id: string, status: DevCompanyStatus) => {
-    setDevCompanies(prev => prev.map(c => c.id === id ? { ...c, status } : c));
-    setSelectedDevCompany(prev => prev?.id === id ? { ...prev, status } : prev);
-  }, []);
-
-  const handleUpdateDevNotes = useCallback((id: string, notes: string) => {
-    setDevCompanies(prev => prev.map(c => c.id === id ? { ...c, notes } : c));
-    setSelectedDevCompany(prev => prev?.id === id ? { ...prev, notes } : prev);
-  }, []);
-
-  const handleDeleteDevCompany = useCallback((id: string) => {
-    setDevCompanies(prev => prev.filter(c => c.id !== id));
-    setSelectedDevCompany(null);
-  }, []);
-
-  const handleAddTask = useCallback((data: Omit<CrmTask, 'id'>) => {
-    setTasks(prev => [...prev, { ...data, id: crypto.randomUUID() }]);
-  }, []);
-
-  const handleEditTask = useCallback((id: string, data: Partial<Omit<CrmTask, 'id'>>) => {
-    setTasks(prev => prev.map(t => t.id === id ? { ...t, ...data } : t));
-  }, []);
-
-  const handleDeleteTask = useCallback((id: string) => {
-    setTasks(prev => prev.filter(t => t.id !== id));
-  }, []);
-
-  const handleToggleTask = useCallback((id: string) => {
-    setTasks(prev => prev.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
-  }, []);
-
-  // Clear selections when switching tabs
   useEffect(() => {
     setSelectedInvestor(null);
     setSelectedDevCompany(null);
     setSearch('');
   }, [activeTab]);
 
-  // Keyboard shortcut: N to open add dialog
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) {
         e.preventDefault();
         if (activeTab === 'investors') setShowAddDialog(true);
-        else setShowAddDevDialog(true);
+        else if (activeTab === 'dev-companies') setShowAddDevDialog(true);
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [activeTab]);
+
+  // Keep selected items in sync with data
+  useEffect(() => {
+    if (selectedInvestor) {
+      const updated = investors.find(i => i.id === selectedInvestor.id);
+      if (updated) setSelectedInvestor(updated);
+      else setSelectedInvestor(null);
+    }
+  }, [investors]);
+
+  useEffect(() => {
+    if (selectedDevCompany) {
+      const updated = devCompanies.find(c => c.id === selectedDevCompany.id);
+      if (updated) setSelectedDevCompany(updated);
+      else setSelectedDevCompany(null);
+    }
+  }, [devCompanies]);
 
   return (
     <div className="flex h-screen overflow-hidden" dir="rtl">
@@ -137,7 +118,7 @@ const Index = () => {
       <main className="flex-1 flex flex-col min-w-0">
         <header className="px-6 py-4 border-b border-border flex items-center justify-between gap-4">
           <div className="flex items-center gap-4 flex-1 min-w-0">
-            <Tabs value={activeTab} onValueChange={v => setActiveTab(v as 'investors' | 'dev-companies')}>
+            <Tabs value={activeTab} onValueChange={v => setActiveTab(v as any)}>
               <TabsList className="h-8">
                 <TabsTrigger value="investors" className="text-xs px-3 h-7">משקיעים</TabsTrigger>
                 <TabsTrigger value="dev-companies" className="text-xs px-3 h-7">חברות פיתוח</TabsTrigger>
@@ -168,6 +149,9 @@ const Index = () => {
                 {activeTab === 'investors' ? 'תיעוד פנייה' : 'חברה חדשה'}
               </Button>
             )}
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={signOut} title="התנתק">
+              <LogOut className="w-4 h-4" />
+            </Button>
           </div>
         </header>
 
@@ -180,10 +164,13 @@ const Index = () => {
             ) : (
               <TasksTab
                 tasks={tasks}
-                onAddTask={handleAddTask}
-                onEditTask={handleEditTask}
-                onDeleteTask={handleDeleteTask}
-                onToggleTask={handleToggleTask}
+                onAddTask={(data) => addTask.mutate(data)}
+                onEditTask={(id, data) => updateTask.mutate({ id, ...data })}
+                onDeleteTask={(id) => deleteTask.mutate(id)}
+                onToggleTask={(id) => {
+                  const task = tasks.find(t => t.id === id);
+                  if (task) updateTask.mutate({ id, completed: !task.completed });
+                }}
                 search={search}
               />
             )}
@@ -195,9 +182,9 @@ const Index = () => {
                 key={selectedInvestor.id}
                 investor={selectedInvestor}
                 onClose={() => setSelectedInvestor(null)}
-                onUpdateStatus={handleUpdateStatus}
-                onUpdateNotes={handleUpdateNotes}
-                onDelete={handleDeleteInvestor}
+                onUpdateStatus={(id, status) => updateInvestor.mutate({ id, status })}
+                onUpdateNotes={(id, notes) => updateInvestor.mutate({ id, notes })}
+                onDelete={(id) => { deleteInvestor.mutate(id); setSelectedInvestor(null); }}
               />
             )}
             {activeTab === 'dev-companies' && selectedDevCompany && (
@@ -205,17 +192,17 @@ const Index = () => {
                 key={selectedDevCompany.id}
                 company={selectedDevCompany}
                 onClose={() => setSelectedDevCompany(null)}
-                onUpdateStatus={handleUpdateDevStatus}
-                onUpdateNotes={handleUpdateDevNotes}
-                onDelete={handleDeleteDevCompany}
+                onUpdateStatus={(id, status) => updateDevCompany.mutate({ id, status })}
+                onUpdateNotes={(id, notes) => updateDevCompany.mutate({ id, notes })}
+                onDelete={(id) => { deleteDevCompany.mutate(id); setSelectedDevCompany(null); }}
               />
             )}
           </AnimatePresence>
         </div>
       </main>
 
-      <AddInvestorDialog open={showAddDialog} onOpenChange={setShowAddDialog} onAdd={handleAdd} />
-      <AddDevCompanyDialog open={showAddDevDialog} onOpenChange={setShowAddDevDialog} onAdd={handleAddDevCompany} />
+      <AddInvestorDialog open={showAddDialog} onOpenChange={setShowAddDialog} onAdd={(data) => addInvestor.mutate(data)} />
+      <AddDevCompanyDialog open={showAddDevDialog} onOpenChange={setShowAddDevDialog} onAdd={(data) => addDevCompany.mutate(data)} />
     </div>
   );
 };

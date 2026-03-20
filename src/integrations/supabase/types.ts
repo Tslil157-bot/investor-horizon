@@ -14,7 +14,123 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      dev_companies: {
+        Row: {
+          contact: string
+          created_at: string
+          id: string
+          last_contact: string
+          name: string
+          notes: string
+          price_range: string
+          specialty: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          contact?: string
+          created_at?: string
+          id?: string
+          last_contact?: string
+          name: string
+          notes?: string
+          price_range?: string
+          specialty?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          contact?: string
+          created_at?: string
+          id?: string
+          last_contact?: string
+          name?: string
+          notes?: string
+          price_range?: string
+          specialty?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      investors: {
+        Row: {
+          avg_check: string
+          created_at: string
+          fund: string
+          id: string
+          last_contact: string
+          name: string
+          notes: string
+          referral: string
+          sector: string
+          status: string
+          user_id: string
+        }
+        Insert: {
+          avg_check?: string
+          created_at?: string
+          fund?: string
+          id?: string
+          last_contact?: string
+          name: string
+          notes?: string
+          referral?: string
+          sector?: string
+          status?: string
+          user_id: string
+        }
+        Update: {
+          avg_check?: string
+          created_at?: string
+          fund?: string
+          id?: string
+          last_contact?: string
+          name?: string
+          notes?: string
+          referral?: string
+          sector?: string
+          status?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      tasks: {
+        Row: {
+          completed: boolean
+          created_at: string
+          deadline: string | null
+          description: string
+          doc_links: Json
+          id: string
+          priority: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          completed?: boolean
+          created_at?: string
+          deadline?: string | null
+          description?: string
+          doc_links?: Json
+          id?: string
+          priority?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          completed?: boolean
+          created_at?: string
+          deadline?: string | null
+          description?: string
+          doc_links?: Json
+          id?: string
+          priority?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
