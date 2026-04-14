@@ -9,6 +9,7 @@ import {
   useInvestors, useAddInvestor, useUpdateInvestor, useDeleteInvestor,
   useDevCompanies, useAddDevCompany, useUpdateDevCompany, useDeleteDevCompany,
   useTasks, useAddTask, useUpdateTask, useDeleteTask,
+  useAddSubtask, useUpdateSubtask, useDeleteSubtask,
 } from '@/hooks/useData';
 import AppSidebar from '@/components/AppSidebar';
 import InvestorTable from '@/components/InvestorTable';
@@ -46,6 +47,9 @@ const Index = () => {
   const addTask = useAddTask();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
+  const addSubtask = useAddSubtask();
+  const updateSubtask = useUpdateSubtask();
+  const deleteSubtask = useDeleteSubtask();
 
   const sectorCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -171,6 +175,9 @@ const Index = () => {
                   const task = tasks.find(t => t.id === id);
                   if (task) updateTask.mutate({ id, completed: !task.completed });
                 }}
+                onAddSubtask={(taskId, title, sortOrder) => addSubtask.mutate({ taskId, title, sortOrder })}
+                onUpdateSubtask={(id, data) => updateSubtask.mutate({ id, ...data })}
+                onDeleteSubtask={(id) => deleteSubtask.mutate(id)}
                 search={search}
               />
             )}

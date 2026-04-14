@@ -111,6 +111,14 @@ export interface DocLink {
   label: string;
 }
 
+export interface Subtask {
+  id: string;
+  taskId: string;
+  title: string;
+  completed: boolean;
+  sortOrder: number;
+}
+
 export interface CrmTask {
   id: string;
   title: string;
@@ -119,6 +127,7 @@ export interface CrmTask {
   priority: TaskPriority;
   completed: boolean;
   docLinks: DocLink[];
+  subtasks?: Subtask[];
 }
 
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
