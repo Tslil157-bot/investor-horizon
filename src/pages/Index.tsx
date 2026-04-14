@@ -9,6 +9,7 @@ import {
   useInvestors, useAddInvestor, useUpdateInvestor, useDeleteInvestor,
   useDevCompanies, useAddDevCompany, useUpdateDevCompany, useDeleteDevCompany,
   useTasks, useAddTask, useUpdateTask, useDeleteTask,
+  useAddSubtask, useUpdateSubtask, useDeleteSubtask,
 } from '@/hooks/useData';
 import AppSidebar from '@/components/AppSidebar';
 import InvestorTable from '@/components/InvestorTable';
