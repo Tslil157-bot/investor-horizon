@@ -175,6 +175,9 @@ const Index = () => {
                   const task = tasks.find(t => t.id === id);
                   if (task) updateTask.mutate({ id, completed: !task.completed });
                 }}
+                onAddSubtask={(taskId, title, sortOrder) => addSubtask.mutate({ taskId, title, sortOrder })}
+                onUpdateSubtask={(id, data) => updateSubtask.mutate({ id, ...data })}
+                onDeleteSubtask={(id) => deleteSubtask.mutate(id)}
                 search={search}
               />
             )}
