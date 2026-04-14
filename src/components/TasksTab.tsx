@@ -199,7 +199,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden"
+              style={{ overflow: 'hidden' }}
             >
               <div className="px-4 pb-3 pr-12 space-y-1 border-t border-border pt-2">
                 {task.subtasks?.map(sub => (
