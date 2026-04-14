@@ -47,6 +47,9 @@ const Index = () => {
   const addTask = useAddTask();
   const updateTask = useUpdateTask();
   const deleteTask = useDeleteTask();
+  const addSubtask = useAddSubtask();
+  const updateSubtask = useUpdateSubtask();
+  const deleteSubtask = useDeleteSubtask();
 
   const sectorCounts = useMemo(() => {
     const counts: Record<string, number> = {};
