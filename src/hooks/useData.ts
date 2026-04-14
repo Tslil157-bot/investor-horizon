@@ -1,7 +1,6 @@
-import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { Investor, DevCompany, CrmTask, InvestorStatus, DevCompanyStatus, Sector, DocLink, TaskPriority } from '@/types/investor';
+import { Investor, DevCompany, CrmTask, InvestorStatus, DevCompanyStatus, Sector, DocLink, TaskPriority, Subtask } from '@/types/investor';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 // ===== Investors =====
@@ -57,7 +56,7 @@ export const useUpdateInvestor = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, ...data }: { id: string; status?: InvestorStatus; notes?: string }) => {
-      const update: Record<string, any> = {};
+      const update: { status?: string; notes?: string } = {};
       if (data.status !== undefined) update.status = data.status;
       if (data.notes !== undefined) update.notes = data.notes;
       const { error } = await supabase.from('investors').update(update).eq('id', id);
@@ -129,7 +128,7 @@ export const useUpdateDevCompany = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, ...data }: { id: string; status?: DevCompanyStatus; notes?: string }) => {
-      const update: Record<string, any> = {};
+      const update: { status?: string; notes?: string } = {};
       if (data.status !== undefined) update.status = data.status;
       if (data.notes !== undefined) update.notes = data.notes;
       const { error } = await supabase.from('dev_companies').update(update).eq('id', id);
@@ -161,6 +160,30 @@ export const useTasks = () => {
         .select('*')
         .order('created_at', { ascending: false });
       if (error) throw error;
+
+      const taskIds = (data || []).map(r => r.id);
+      let subtasksMap: Record<string, Subtask[]> = {};
+      
+      if (taskIds.length > 0) {
+        const { data: subtasksData } = await supabase
+          .from('task_subtasks')
+          .select('*')
+          .in('task_id', taskIds)
+          .order('sort_order', { ascending: true });
+        
+        (subtasksData || []).forEach(s => {
+          const sub: Subtask = {
+            id: s.id,
+            taskId: s.task_id,
+            title: s.title,
+            completed: s.completed,
+            sortOrder: s.sort_order,
+          };
+          if (!subtasksMap[s.task_id]) subtasksMap[s.task_id] = [];
+          subtasksMap[s.task_id].push(sub);
+        });
+      }
+
       return (data || []).map(row => ({
         id: row.id,
         title: row.title,
@@ -169,6 +192,7 @@ export const useTasks = () => {
         priority: row.priority as TaskPriority,
         completed: row.completed,
         docLinks: (row.doc_links as unknown as DocLink[]) || [],
+        subtasks: subtasksMap[row.id] || [],
       })) as CrmTask[];
     },
     enabled: !!user,
@@ -199,7 +223,14 @@ export const useUpdateTask = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, ...data }: { id: string } & Partial<Omit<CrmTask, 'id'>>) => {
-      const update: Record<string, any> = {};
+      const update: {
+        title?: string;
+        description?: string;
+        deadline?: string | null;
+        priority?: string;
+        completed?: boolean;
+        doc_links?: any;
+      } = {};
       if (data.title !== undefined) update.title = data.title;
       if (data.description !== undefined) update.description = data.description;
       if (data.deadline !== undefined) update.deadline = data.deadline || null;
@@ -218,6 +249,49 @@ export const useDeleteTask = () => {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('tasks').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }),
+  });
+};
+
+// ===== Subtasks =====
+export const useAddSubtask = () => {
+  const { user } = useAuth();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ taskId, title, sortOrder }: { taskId: string; title: string; sortOrder: number }) => {
+      const { error } = await supabase.from('task_subtasks').insert({
+        task_id: taskId,
+        user_id: user!.id,
+        title,
+        sort_order: sortOrder,
+      });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }),
+  });
+};
+
+export const useUpdateSubtask = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, ...data }: { id: string; title?: string; completed?: boolean }) => {
+      const update: { title?: string; completed?: boolean } = {};
+      if (data.title !== undefined) update.title = data.title;
+      if (data.completed !== undefined) update.completed = data.completed;
+      const { error } = await supabase.from('task_subtasks').update(update).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }),
+  });
+};
+
+export const useDeleteSubtask = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('task_subtasks').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }),
