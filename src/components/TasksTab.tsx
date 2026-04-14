@@ -112,7 +112,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     return { done, total: subtasks.length, percent: Math.round((done / subtasks.length) * 100) };
   };
 
-  const renderTask = (task: CrmTask) => {
+  const renderTask = (task: CrmTask, index: number) => {
     const isExpanded = expandedTasks.has(task.id);
     const progress = getSubtaskProgress(task.subtasks);
 
@@ -136,6 +136,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
 
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 mb-1">
+              <span className="text-xs font-mono text-muted-foreground/60 min-w-[1.5rem]">#{index + 1}</span>
               <span className={`text-sm font-medium ${task.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
                 {task.title}
               </span>
@@ -282,7 +283,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                 <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
                   פעילות ({activeTasks.length})
                 </h3>
-                {activeTasks.map(renderTask)}
+                {activeTasks.map((task, i) => renderTask(task, i))}
               </div>
             )}
             {completedTasks.length > 0 && (
@@ -290,7 +291,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                 <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 px-1">
                   הושלמו ({completedTasks.length})
                 </h3>
-                {completedTasks.map(renderTask)}
+                {completedTasks.map((task, i) => renderTask(task, activeTasks.length + i))}
               </div>
             )}
           </div>
