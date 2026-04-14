@@ -82,7 +82,8 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   const toggleExpand = (taskId: string) => {
     setExpandedTasks(prev => {
       const next = new Set(prev);
-      next.has(taskId) ? next.delete(taskId) : next.add(taskId);
+      if (next.has(taskId)) next.delete(taskId);
+      else next.add(taskId);
       return next;
     });
   };
