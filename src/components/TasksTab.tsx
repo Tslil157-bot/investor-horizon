@@ -112,7 +112,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     return { done, total: subtasks.length, percent: Math.round((done / subtasks.length) * 100) };
   };
 
-  const renderTask = (task: CrmTask) => {
+  const renderTask = (task: CrmTask, index: number) => {
     const isExpanded = expandedTasks.has(task.id);
     const progress = getSubtaskProgress(task.subtasks);
 
