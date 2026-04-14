@@ -123,7 +123,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
         initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, height: 0 }}
-        className={`border border-border rounded-lg bg-card mb-2 overflow-hidden transition-shadow hover:shadow-sm ${task.completed ? 'opacity-60' : ''}`}
+        className={`border border-border rounded-lg bg-card mb-2 transition-shadow hover:shadow-sm ${task.completed ? 'opacity-60' : ''}`}
       >
         <div className="flex items-start gap-3 px-4 py-3">
           <button onClick={() => onToggleTask(task.id)} className="mt-1 shrink-0">
@@ -199,7 +199,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden"
+              style={{ overflow: 'hidden' }}
             >
               <div className="px-4 pb-3 pr-12 space-y-1 border-t border-border pt-2">
                 {task.subtasks?.map(sub => (
