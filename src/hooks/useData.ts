@@ -158,6 +158,7 @@ export const useTasks = () => {
       const { data, error } = await supabase
         .from('tasks')
         .select('*')
+        .order('sort_order', { ascending: true })
         .order('created_at', { ascending: false });
       if (error) throw error;
 
@@ -193,6 +194,7 @@ export const useTasks = () => {
         completed: row.completed,
         docLinks: (row.doc_links as unknown as DocLink[]) || [],
         subtasks: subtasksMap[row.id] || [],
+        sortOrder: (row as any).sort_order ?? 0,
       })) as CrmTask[];
     },
     enabled: !!user,
@@ -212,6 +214,7 @@ export const useAddTask = () => {
         priority: data.priority,
         completed: data.completed,
         doc_links: data.docLinks as any,
+        sort_order: data.sortOrder ?? 0,
       } as any);
       if (error) throw error;
     },
@@ -230,6 +233,7 @@ export const useUpdateTask = () => {
       if (data.priority !== undefined) update.priority = data.priority;
       if (data.completed !== undefined) update.completed = data.completed;
       if (data.docLinks !== undefined) update.doc_links = data.docLinks;
+      if (data.sortOrder !== undefined) (update as any).sort_order = data.sortOrder;
       const { error } = await supabase.from('tasks').update(update as any).eq('id', id);
       if (error) throw error;
     },

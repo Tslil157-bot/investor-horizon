@@ -128,6 +128,7 @@ export interface CrmTask {
   completed: boolean;
   docLinks: DocLink[];
   subtasks?: Subtask[];
+  sortOrder: number;
 }
 
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
