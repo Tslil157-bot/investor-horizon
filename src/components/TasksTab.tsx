@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, ArrowUp, ArrowDown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
