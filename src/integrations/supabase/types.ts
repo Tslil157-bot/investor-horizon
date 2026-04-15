@@ -140,6 +140,7 @@ export type Database = {
           deadline: string | null
           description: string
           doc_links: Json
+          due_date: string | null
           id: string
           priority: string
           title: string
@@ -151,6 +152,7 @@ export type Database = {
           deadline?: string | null
           description?: string
           doc_links?: Json
+          due_date?: string | null
           id?: string
           priority?: string
           title: string
@@ -162,6 +164,7 @@ export type Database = {
           deadline?: string | null
           description?: string
           doc_links?: Json
+          due_date?: string | null
           id?: string
           priority?: string
           title?: string
