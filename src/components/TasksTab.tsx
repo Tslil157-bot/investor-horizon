@@ -75,7 +75,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     if (editingTask) onEditTask(editingTask.id, data);
     else onAddTask(data);
     resetForm(); setShowDialog(false);
-  }, [title, description, dueDate, priority, docLinks, onAddTask, onEditTask, editingTask]);
+  }, [title, description, dueDate, priority, docLinks, onAddTask, onEditTask, editingTask, activeTasks.length]);
 
   const toggleExpand = (taskId: string) => {
     setExpandedTasks(prev => {
