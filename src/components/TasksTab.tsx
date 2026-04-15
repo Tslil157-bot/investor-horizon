@@ -39,14 +39,8 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     ? tasks.filter(t => t.title.toLowerCase().includes(search.trim().toLowerCase()) || t.description.toLowerCase().includes(search.trim().toLowerCase()))
     : tasks;
 
-  const activeTasks = [...filtered].filter(t => !t.completed).sort((a, b) => {
-    const priorityOrder = { urgent: 0, high: 1, medium: 2, low: 3 };
-    if (priorityOrder[a.priority] !== priorityOrder[b.priority]) return priorityOrder[a.priority] - priorityOrder[b.priority];
-    if (a.dueDate && b.dueDate) return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
-    if (a.dueDate) return -1;
-    if (b.dueDate) return 1;
-    return 0;
-  });
+  const activeTasks = [...filtered].filter(t => !t.completed).sort((a, b) => a.sortOrder - b.sortOrder);
+
 
   const completedTasks = filtered.filter(t => t.completed);
 
@@ -76,6 +70,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
       title: title.trim(), description: description.trim(), 
       dueDate: dueDate || undefined,
       priority, completed: editingTask?.completed ?? false, docLinks: links,
+      sortOrder: editingTask?.sortOrder ?? activeTasks.length,
     };
     if (editingTask) onEditTask(editingTask.id, data);
     else onAddTask(data);
