@@ -125,7 +125,16 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     }
   };
 
-  const renderTask = (task: CrmTask, index: number) => {
+  const moveTask = (index: number, direction: 'up' | 'down') => {
+    const swapIndex = direction === 'up' ? index - 1 : index + 1;
+    if (swapIndex < 0 || swapIndex >= activeTasks.length) return;
+    const taskA = activeTasks[index];
+    const taskB = activeTasks[swapIndex];
+    onEditTask(taskA.id, { sortOrder: taskB.sortOrder });
+    onEditTask(taskB.id, { sortOrder: taskA.sortOrder });
+  };
+
+  const renderTask = (task: CrmTask, index: number, isActive: boolean) => {
     const isExpanded = expandedTasks.has(task.id);
     const progress = getSubtaskProgress(task.subtasks);
 
@@ -151,11 +160,14 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
           <div className="flex-1 min-w-0">
             {/* Title row */}
             <div className="flex items-center gap-3 mb-2">
-              <span className="text-sm font-mono text-muted-foreground/50">#{index + 1}</span>
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10 text-primary text-sm font-bold font-mono shrink-0">
+                {index + 1}
+              </span>
               <h3 className={`text-base font-semibold ${task.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
                 {task.title}
               </h3>
-              <Badge className={`text-xs px-2.5 py-0.5 border-0 ${TASK_PRIORITY_COLORS[task.priority]}`}>
+              <Badge className={`text-sm px-3 py-1 border-0 font-bold ${TASK_PRIORITY_COLORS[task.priority]}`}>
+                {task.priority === 'urgent' ? '🔴' : task.priority === 'high' ? '🟠' : task.priority === 'medium' ? '🔵' : '🟢'}{' '}
                 {TASK_PRIORITY_LABELS[task.priority]}
               </Badge>
             </div>
@@ -203,18 +215,30 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
           </div>
 
           {/* Action buttons */}
-          <div className="flex items-center gap-1 shrink-0 mt-1">
-            {(task.subtasks && task.subtasks.length > 0) && (
-              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => toggleExpand(task.id)}>
-                {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronLeft className="w-4 h-4 text-muted-foreground" />}
-              </Button>
+          <div className="flex flex-col items-center gap-0.5 shrink-0 mt-1">
+            {isActive && (
+              <div className="flex flex-col gap-0.5 mb-1">
+                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => moveTask(index, 'up')} disabled={index === 0} title="הזז למעלה">
+                  <ArrowUp className="w-3.5 h-3.5 text-muted-foreground" />
+                </Button>
+                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => moveTask(index, 'down')} disabled={index === activeTasks.length - 1} title="הזז למטה">
+                  <ArrowDown className="w-3.5 h-3.5 text-muted-foreground" />
+                </Button>
+              </div>
             )}
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => openEdit(task)}>
-              <Pencil className="w-4 h-4 text-muted-foreground hover:text-foreground" />
-            </Button>
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => { if (confirm('למחוק את המשימה?')) onDeleteTask(task.id); }}>
-              <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
-            </Button>
+            <div className="flex items-center gap-1">
+              {(task.subtasks && task.subtasks.length > 0) && (
+                <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => toggleExpand(task.id)}>
+                  {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronLeft className="w-4 h-4 text-muted-foreground" />}
+                </Button>
+              )}
+              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => openEdit(task)}>
+                <Pencil className="w-4 h-4 text-muted-foreground hover:text-foreground" />
+              </Button>
+              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => { if (confirm('למחוק את המשימה?')) onDeleteTask(task.id); }}>
+                <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
+              </Button>
+            </div>
           </div>
         </div>
 
