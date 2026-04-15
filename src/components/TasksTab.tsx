@@ -332,7 +332,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                   <span className="bg-primary/10 text-primary rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold">{activeTasks.length}</span>
                   פעילות
                 </h3>
-                {activeTasks.map((task, i) => renderTask(task, i))}
+                {activeTasks.map((task, i) => renderTask(task, i, true))}
               </div>
             )}
             {completedTasks.length > 0 && (
@@ -341,7 +341,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                   <span className="bg-emerald-100 text-emerald-700 rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold">{completedTasks.length}</span>
                   הושלמו
                 </h3>
-                {completedTasks.map((task, i) => renderTask(task, activeTasks.length + i))}
+                {completedTasks.map((task, i) => renderTask(task, activeTasks.length + i, false))}
               </div>
             )}
           </div>
