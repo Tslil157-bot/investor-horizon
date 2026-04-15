@@ -30,7 +30,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   const [newSubtaskText, setNewSubtaskText] = useState<Record<string, string>>({});
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [deadline, setDeadline] = useState('');
+  
   const [dueDate, setDueDate] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [docLinks, setDocLinks] = useState('');
@@ -51,7 +51,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   const completedTasks = filtered.filter(t => t.completed);
 
   const resetForm = () => {
-    setTitle(''); setDescription(''); setDeadline(''); setDueDate(''); setPriority('medium'); setDocLinks(''); setEditingTask(null);
+    setTitle(''); setDescription(''); setDueDate(''); setPriority('medium'); setDocLinks(''); setEditingTask(null);
   };
 
   const openAdd = () => { resetForm(); setShowDialog(true); };
@@ -60,7 +60,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     setEditingTask(task);
     setTitle(task.title);
     setDescription(task.description);
-    setDeadline(task.deadline || '');
+    
     setDueDate(task.dueDate || '');
     setPriority(task.priority);
     setDocLinks(task.docLinks.map(l => l.url).join('\n'));
@@ -74,14 +74,13 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     }));
     const data = {
       title: title.trim(), description: description.trim(), 
-      deadline: deadline || undefined,
       dueDate: dueDate || undefined,
       priority, completed: editingTask?.completed ?? false, docLinks: links,
     };
     if (editingTask) onEditTask(editingTask.id, data);
     else onAddTask(data);
     resetForm(); setShowDialog(false);
-  }, [title, description, deadline, dueDate, priority, docLinks, onAddTask, onEditTask, editingTask]);
+  }, [title, description, dueDate, priority, docLinks, onAddTask, onEditTask, editingTask]);
 
   const toggleExpand = (taskId: string) => {
     setExpandedTasks(prev => {
@@ -185,14 +184,6 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                   {formatDate(task.dueDate)}
                   {isOverdue(task.dueDate) && !task.completed && ' (באיחור!)'}
                   {isDueSoon(task.dueDate) && !task.completed && ' (בקרוב)'}
-                </span>
-              )}
-              {task.deadline && (
-                <span className={`flex items-center gap-1.5 text-xs rounded-lg px-2 py-1 ${
-                  isOverdue(task.deadline) && !task.completed ? 'bg-red-50 text-destructive' : 'bg-secondary/50 text-muted-foreground'
-                }`}>
-                  <Calendar className="w-3.5 h-3.5" />
-                  דדליין: {formatDate(task.deadline)}
                 </span>
               )}
               {task.docLinks.map((link, i) => (
@@ -376,10 +367,6 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                   </SelectContent>
                 </Select>
               </div>
-            </div>
-            <div>
-              <Label className="text-sm font-medium">⏰ דדליין (אופציונלי)</Label>
-              <Input type="date" value={deadline} onChange={e => setDeadline(e.target.value)} className="mt-1.5 h-11" />
             </div>
             <div>
               <Label className="text-sm font-medium">🔗 קישורים למסמכים (שורה לכל קישור)</Label>
