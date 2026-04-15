@@ -189,6 +189,7 @@ export const useTasks = () => {
         title: row.title,
         description: row.description,
         deadline: row.deadline || undefined,
+        dueDate: (row as any).due_date || undefined,
         priority: row.priority as TaskPriority,
         completed: row.completed,
         docLinks: (row.doc_links as unknown as DocLink[]) || [],
@@ -209,10 +210,11 @@ export const useAddTask = () => {
         title: data.title,
         description: data.description,
         deadline: data.deadline || null,
+        due_date: data.dueDate || null,
         priority: data.priority,
         completed: data.completed,
         doc_links: data.docLinks as any,
-      });
+      } as any);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }),
@@ -223,21 +225,15 @@ export const useUpdateTask = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async ({ id, ...data }: { id: string } & Partial<Omit<CrmTask, 'id'>>) => {
-      const update: {
-        title?: string;
-        description?: string;
-        deadline?: string | null;
-        priority?: string;
-        completed?: boolean;
-        doc_links?: any;
-      } = {};
+      const update: Record<string, any> = {};
       if (data.title !== undefined) update.title = data.title;
       if (data.description !== undefined) update.description = data.description;
       if (data.deadline !== undefined) update.deadline = data.deadline || null;
+      if (data.dueDate !== undefined) update.due_date = data.dueDate || null;
       if (data.priority !== undefined) update.priority = data.priority;
       if (data.completed !== undefined) update.completed = data.completed;
       if (data.docLinks !== undefined) update.doc_links = data.docLinks;
-      const { error } = await supabase.from('tasks').update(update).eq('id', id);
+      const { error } = await supabase.from('tasks').update(update as any).eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }),
