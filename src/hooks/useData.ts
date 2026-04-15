@@ -233,7 +233,7 @@ export const useUpdateTask = () => {
       if (data.priority !== undefined) update.priority = data.priority;
       if (data.completed !== undefined) update.completed = data.completed;
       if (data.docLinks !== undefined) update.doc_links = data.docLinks;
-      const { error } = await supabase.from('tasks').update(update).eq('id', id);
+      const { error } = await supabase.from('tasks').update(update as any).eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ['tasks'] }),
