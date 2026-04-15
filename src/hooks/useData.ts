@@ -188,7 +188,6 @@ export const useTasks = () => {
         id: row.id,
         title: row.title,
         description: row.description,
-        deadline: row.deadline || undefined,
         dueDate: (row as any).due_date || undefined,
         priority: row.priority as TaskPriority,
         completed: row.completed,
@@ -209,7 +208,6 @@ export const useAddTask = () => {
         user_id: user!.id,
         title: data.title,
         description: data.description,
-        deadline: data.deadline || null,
         due_date: data.dueDate || null,
         priority: data.priority,
         completed: data.completed,
@@ -228,7 +226,6 @@ export const useUpdateTask = () => {
       const update: Record<string, any> = {};
       if (data.title !== undefined) update.title = data.title;
       if (data.description !== undefined) update.description = data.description;
-      if (data.deadline !== undefined) update.deadline = data.deadline || null;
       if (data.dueDate !== undefined) update.due_date = data.dueDate || null;
       if (data.priority !== undefined) update.priority = data.priority;
       if (data.completed !== undefined) update.completed = data.completed;

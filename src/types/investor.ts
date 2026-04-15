@@ -123,7 +123,6 @@ export interface CrmTask {
   id: string;
   title: string;
   description: string;
-  deadline?: string;
   dueDate?: string;
   priority: TaskPriority;
   completed: boolean;
