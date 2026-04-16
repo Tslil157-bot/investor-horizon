@@ -128,10 +128,11 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   const moveTask = (index: number, direction: 'up' | 'down') => {
     const swapIndex = direction === 'up' ? index - 1 : index + 1;
     if (swapIndex < 0 || swapIndex >= activeTasks.length) return;
+    // Assign explicit sequential sort orders to ensure swap works even when values are identical
     const taskA = activeTasks[index];
     const taskB = activeTasks[swapIndex];
-    onEditTask(taskA.id, { sortOrder: taskB.sortOrder });
-    onEditTask(taskB.id, { sortOrder: taskA.sortOrder });
+    onEditTask(taskA.id, { sortOrder: swapIndex });
+    onEditTask(taskB.id, { sortOrder: index });
   };
 
   const renderTask = (task: CrmTask, index: number, isActive: boolean) => {
