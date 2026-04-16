@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, GripVertical } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, GripVertical, CalendarDays } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
@@ -247,6 +247,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   const [dueDate, setDueDate] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [docLinks, setDocLinks] = useState('');
+  const [sortMode, setSortMode] = useState<'manual' | 'date'>('manual');
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
@@ -256,7 +257,16 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     ? tasks.filter(t => t.title.toLowerCase().includes(search.trim().toLowerCase()) || t.description.toLowerCase().includes(search.trim().toLowerCase()))
     : tasks;
 
-  const activeTasks = [...filtered].filter(t => !t.completed).sort((a, b) => a.sortOrder - b.sortOrder);
+  const activeTasks = [...filtered].filter(t => !t.completed).sort((a, b) => {
+    if (sortMode === 'date') {
+      // Tasks with due dates come first, sorted ascending. No date = end.
+      if (a.dueDate && b.dueDate) return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+      if (a.dueDate && !b.dueDate) return -1;
+      if (!a.dueDate && b.dueDate) return 1;
+      return a.sortOrder - b.sortOrder;
+    }
+    return a.sortOrder - b.sortOrder;
+  });
   const completedTasks = filtered.filter(t => t.completed);
 
   const resetForm = () => {
@@ -341,10 +351,28 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
           <div className="max-w-3xl mx-auto space-y-2">
             {activeTasks.length > 0 && (
               <div className="mb-6">
-                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3 px-1 flex items-center gap-2">
+              <div className="flex items-center justify-between mb-3 px-1">
+                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                   <span className="bg-primary/10 text-primary rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold">{activeTasks.length}</span>
                   פעילות
                 </h3>
+                <div className="flex items-center gap-1 bg-secondary rounded-lg p-1">
+                  <button
+                    onClick={() => setSortMode('manual')}
+                    className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md transition-colors ${sortMode === 'manual' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                  >
+                    <GripVertical className="w-3.5 h-3.5" />
+                    ידני
+                  </button>
+                  <button
+                    onClick={() => setSortMode('date')}
+                    className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md transition-colors ${sortMode === 'date' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                  >
+                    <CalendarDays className="w-3.5 h-3.5" />
+                    לפי תאריך
+                  </button>
+                </div>
+              </div>
                 <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
                   <SortableContext items={activeTasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
                     {activeTasks.map((task, i) => (
