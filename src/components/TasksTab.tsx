@@ -1,8 +1,8 @@
 import { useState, useCallback } from 'react';
 import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, GripVertical } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
-import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { AnimatePresence, motion } from 'framer-motion';
+import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,6 +26,217 @@ interface TasksTabProps {
   search: string;
 }
 
+// ─── Sortable Task Item ───
+interface SortableTaskProps {
+  task: CrmTask;
+  index: number;
+  isActive: boolean;
+  isExpanded: boolean;
+  onToggle: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onToggleExpand: () => void;
+  newSubtaskText: string;
+  onNewSubtaskTextChange: (text: string) => void;
+  onAddSubtask: () => void;
+  onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean }) => void;
+  onDeleteSubtask?: (id: string) => void;
+}
+
+const getPriorityBorder = (priority: TaskPriority) => {
+  switch (priority) {
+    case 'urgent': return 'border-r-red-500';
+    case 'high': return 'border-r-amber-500';
+    case 'medium': return 'border-r-blue-400';
+    case 'low': return 'border-r-muted';
+  }
+};
+
+const isOverdue = (dl?: string) => {
+  if (!dl) return false;
+  return new Date(dl) < new Date(new Date().toDateString());
+};
+
+const isDueSoon = (dl?: string) => {
+  if (!dl) return false;
+  const diff = new Date(dl).getTime() - new Date().getTime();
+  return diff > 0 && diff < 2 * 24 * 60 * 60 * 1000;
+};
+
+const formatDate = (dateStr?: string) => {
+  if (!dateStr) return '';
+  return new Date(dateStr).toLocaleDateString('he-IL', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+const getSubtaskProgress = (subtasks?: Subtask[]) => {
+  if (!subtasks || subtasks.length === 0) return null;
+  const done = subtasks.filter(s => s.completed).length;
+  return { done, total: subtasks.length, percent: Math.round((done / subtasks.length) * 100) };
+};
+
+const SortableTaskItem = ({
+  task, index, isActive, isExpanded, onToggle, onEdit, onDelete, onToggleExpand,
+  newSubtaskText, onNewSubtaskTextChange, onAddSubtask, onUpdateSubtask, onDeleteSubtask,
+}: SortableTaskProps) => {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 50 : undefined,
+    opacity: isDragging ? 0.8 : undefined,
+  };
+
+  const progress = getSubtaskProgress(task.subtasks);
+
+  return (
+    <div ref={setNodeRef} style={style} className={`border border-border border-r-4 ${getPriorityBorder(task.priority)} rounded-xl bg-card mb-3 transition-shadow hover:shadow-md ${task.completed ? 'opacity-50' : ''} ${isDragging ? 'shadow-xl ring-2 ring-primary/30' : ''}`}>
+      <div className="flex items-start gap-4 px-5 py-4">
+        {/* Drag handle */}
+        {isActive && (
+          <button {...attributes} {...listeners} className="mt-2 shrink-0 cursor-grab active:cursor-grabbing touch-none p-1 -ml-2 rounded hover:bg-secondary transition-colors" title="גרור לשינוי סדר">
+            <GripVertical className="w-5 h-5 text-muted-foreground" />
+          </button>
+        )}
+
+        <button onClick={onToggle} className="mt-1 shrink-0">
+          {task.completed ? (
+            <CheckCircle2 className="w-6 h-6 text-emerald-500" />
+          ) : (
+            <Circle className="w-6 h-6 text-muted-foreground hover:text-primary transition-colors" />
+          )}
+        </button>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-3 mb-2">
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10 text-primary text-sm font-bold font-mono shrink-0">
+              {index + 1}
+            </span>
+            <h3 className={`text-base font-semibold ${task.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
+              {task.title}
+            </h3>
+            <Badge className={`text-sm px-3 py-1 border-0 font-bold ${TASK_PRIORITY_COLORS[task.priority]}`}>
+              {task.priority === 'urgent' ? '🔴' : task.priority === 'high' ? '🟠' : task.priority === 'medium' ? '🔵' : '🟢'}{' '}
+              {TASK_PRIORITY_LABELS[task.priority]}
+            </Badge>
+          </div>
+
+          {task.description && (
+            <p className="text-sm text-muted-foreground mb-3 leading-relaxed">{task.description}</p>
+          )}
+
+          <div className="flex items-center gap-4 flex-wrap">
+            {task.dueDate && (
+              <span className={`flex items-center gap-1.5 text-sm font-medium rounded-lg px-2.5 py-1 ${
+                isOverdue(task.dueDate) && !task.completed
+                  ? 'bg-red-50 text-destructive'
+                  : isDueSoon(task.dueDate) && !task.completed
+                  ? 'bg-amber-50 text-amber-700'
+                  : 'bg-secondary text-muted-foreground'
+              }`}>
+                <CalendarCheck className="w-4 h-4" />
+                {formatDate(task.dueDate)}
+                {isOverdue(task.dueDate) && !task.completed && ' (באיחור!)'}
+                {isDueSoon(task.dueDate) && !task.completed && ' (בקרוב)'}
+              </span>
+            )}
+            {task.docLinks.map((link, i) => (
+              <a key={i} href={link.url} target="_blank" rel="noopener noreferrer"
+                className="flex items-center gap-1.5 text-sm text-primary hover:underline bg-primary/5 rounded-lg px-2.5 py-1"
+                onClick={e => e.stopPropagation()}>
+                <ExternalLink className="w-3.5 h-3.5" />{link.label}
+              </a>
+            ))}
+            {progress && (
+              <span className="flex items-center gap-1.5 text-sm text-muted-foreground bg-secondary rounded-lg px-2.5 py-1">
+                <ListChecks className="w-4 h-4" />
+                {progress.done}/{progress.total} סעיפים
+              </span>
+            )}
+          </div>
+
+          {progress && <Progress value={progress.percent} className="h-1.5 mt-3" />}
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0 mt-1">
+          {(task.subtasks && task.subtasks.length > 0) && (
+            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onToggleExpand}>
+              {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronLeft className="w-4 h-4 text-muted-foreground" />}
+            </Button>
+          )}
+          <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onEdit}>
+            <Pencil className="w-4 h-4 text-muted-foreground hover:text-foreground" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => { if (confirm('למחוק את המשימה?')) onDelete(); }}>
+            <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
+          </Button>
+        </div>
+      </div>
+
+      {/* Subtasks section */}
+      <AnimatePresence>
+        {isExpanded && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            style={{ overflow: 'hidden' }}
+          >
+            <div className="px-5 pb-4 pr-14 space-y-2 border-t border-border pt-3">
+              {task.subtasks?.map(sub => (
+                <div key={sub.id} className="flex items-center gap-3 group/sub py-1.5 px-2 rounded-lg hover:bg-secondary/50 transition-colors">
+                  <button onClick={() => onUpdateSubtask?.(sub.id, { completed: !sub.completed })} className="shrink-0">
+                    {sub.completed ? (
+                      <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                    ) : (
+                      <Circle className="w-5 h-5 text-muted-foreground hover:text-primary transition-colors" />
+                    )}
+                  </button>
+                  <span className={`text-sm flex-1 ${sub.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
+                    {sub.title}
+                  </span>
+                  <button onClick={() => onDeleteSubtask?.(sub.id)} className="opacity-0 group-hover/sub:opacity-100 transition-opacity p-1">
+                    <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" />
+                  </button>
+                </div>
+              ))}
+              <div className="flex items-center gap-2 mt-2">
+                <Input
+                  value={newSubtaskText}
+                  onChange={e => onNewSubtaskTextChange(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') onAddSubtask(); }}
+                  placeholder="הוסף סעיף..."
+                  className="h-9 text-sm flex-1 bg-secondary/50 border-0"
+                />
+                <Button size="sm" variant="ghost" className="h-9 px-3" onClick={onAddSubtask}>
+                  <Plus className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Quick add subtask or expand */}
+      {!isExpanded && (!task.subtasks || task.subtasks.length === 0) && !task.completed && (
+        <div className="px-5 pb-3 pr-14">
+          <button onClick={onToggleExpand} className="text-sm text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5">
+            <Plus className="w-3.5 h-3.5" />
+            הוסף סעיפים
+          </button>
+        </div>
+      )}
+
+      {!isExpanded && task.subtasks && task.subtasks.length > 0 && (
+        <button onClick={onToggleExpand} className="w-full px-5 pb-3 pr-14 text-sm text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5">
+          <ChevronLeft className="w-3.5 h-3.5" />
+          {task.subtasks.length} סעיפים
+        </button>
+      )}
+    </div>
+  );
+};
+
+// ─── Main TasksTab ───
 const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, onAddSubtask, onUpdateSubtask, onDeleteSubtask, search }: TasksTabProps) => {
   const [showDialog, setShowDialog] = useState(false);
   const [editingTask, setEditingTask] = useState<CrmTask | null>(null);
@@ -33,18 +244,19 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   const [newSubtaskText, setNewSubtaskText] = useState<Record<string, string>>({});
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  
   const [dueDate, setDueDate] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [docLinks, setDocLinks] = useState('');
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
+  );
 
   const filtered = search.trim()
     ? tasks.filter(t => t.title.toLowerCase().includes(search.trim().toLowerCase()) || t.description.toLowerCase().includes(search.trim().toLowerCase()))
     : tasks;
 
   const activeTasks = [...filtered].filter(t => !t.completed).sort((a, b) => a.sortOrder - b.sortOrder);
-
-
   const completedTasks = filtered.filter(t => t.completed);
 
   const resetForm = () => {
@@ -57,7 +269,6 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     setEditingTask(task);
     setTitle(task.title);
     setDescription(task.description);
-    
     setDueDate(task.dueDate || '');
     setPriority(task.priority);
     setDocLinks(task.docLinks.map(l => l.url).join('\n'));
@@ -70,7 +281,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
       url, label: url.replace(/^https?:\/\//, '').split('/')[0],
     }));
     const data = {
-      title: title.trim(), description: description.trim(), 
+      title: title.trim(), description: description.trim(),
       dueDate: dueDate || undefined,
       priority, completed: editingTask?.completed ?? false, docLinks: links,
       sortOrder: editingTask?.sortOrder ?? activeTasks.length,
@@ -97,226 +308,24 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     setNewSubtaskText(prev => ({ ...prev, [taskId]: '' }));
   };
 
-  const isOverdue = (dl?: string) => {
-    if (!dl) return false;
-    return new Date(dl) < new Date(new Date().toDateString());
-  };
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
 
-  const isDueSoon = (dl?: string) => {
-    if (!dl) return false;
-    const diff = new Date(dl).getTime() - new Date().getTime();
-    return diff > 0 && diff < 2 * 24 * 60 * 60 * 1000;
-  };
+    const oldIndex = activeTasks.findIndex(t => t.id === active.id);
+    const newIndex = activeTasks.findIndex(t => t.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
 
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr) return '';
-    return new Date(dateStr).toLocaleDateString('he-IL', { day: 'numeric', month: 'short', year: 'numeric' });
-  };
+    // Reorder: assign new sortOrder to all affected tasks
+    const reordered = [...activeTasks];
+    const [moved] = reordered.splice(oldIndex, 1);
+    reordered.splice(newIndex, 0, moved);
 
-  const getSubtaskProgress = (subtasks?: Subtask[]) => {
-    if (!subtasks || subtasks.length === 0) return null;
-    const done = subtasks.filter(s => s.completed).length;
-    return { done, total: subtasks.length, percent: Math.round((done / subtasks.length) * 100) };
-  };
-
-  const getPriorityBorder = (priority: TaskPriority) => {
-    switch (priority) {
-      case 'urgent': return 'border-r-red-500';
-      case 'high': return 'border-r-amber-500';
-      case 'medium': return 'border-r-blue-400';
-      case 'low': return 'border-r-muted';
-    }
-  };
-
-  const moveTask = (index: number, direction: 'up' | 'down') => {
-    const swapIndex = direction === 'up' ? index - 1 : index + 1;
-    if (swapIndex < 0 || swapIndex >= activeTasks.length) return;
-    // Assign explicit sequential sort orders to ensure swap works even when values are identical
-    const taskA = activeTasks[index];
-    const taskB = activeTasks[swapIndex];
-    onEditTask(taskA.id, { sortOrder: swapIndex });
-    onEditTask(taskB.id, { sortOrder: index });
-  };
-
-  const renderTask = (task: CrmTask, index: number, isActive: boolean) => {
-    const isExpanded = expandedTasks.has(task.id);
-    const progress = getSubtaskProgress(task.subtasks);
-
-    return (
-      <motion.div
-        key={task.id}
-        layout
-        initial={{ opacity: 0, y: -8 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, height: 0 }}
-        className={`border border-border border-r-4 ${getPriorityBorder(task.priority)} rounded-xl bg-card mb-3 transition-all hover:shadow-md ${task.completed ? 'opacity-50' : ''}`}
-      >
-        {/* Main task row */}
-        <div className="flex items-start gap-4 px-5 py-4">
-          <button onClick={() => onToggleTask(task.id)} className="mt-1 shrink-0">
-            {task.completed ? (
-              <CheckCircle2 className="w-6 h-6 text-emerald-500" />
-            ) : (
-              <Circle className="w-6 h-6 text-muted-foreground hover:text-primary transition-colors" />
-            )}
-          </button>
-
-          <div className="flex-1 min-w-0">
-            {/* Title row */}
-            <div className="flex items-center gap-3 mb-2">
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10 text-primary text-sm font-bold font-mono shrink-0">
-                {index + 1}
-              </span>
-              <h3 className={`text-base font-semibold ${task.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
-                {task.title}
-              </h3>
-              <Badge className={`text-sm px-3 py-1 border-0 font-bold ${TASK_PRIORITY_COLORS[task.priority]}`}>
-                {task.priority === 'urgent' ? '🔴' : task.priority === 'high' ? '🟠' : task.priority === 'medium' ? '🔵' : '🟢'}{' '}
-                {TASK_PRIORITY_LABELS[task.priority]}
-              </Badge>
-            </div>
-
-            {/* Description */}
-            {task.description && (
-              <p className="text-sm text-muted-foreground mb-3 leading-relaxed">{task.description}</p>
-            )}
-
-            {/* Meta info row */}
-            <div className="flex items-center gap-4 flex-wrap">
-              {task.dueDate && (
-                <span className={`flex items-center gap-1.5 text-sm font-medium rounded-lg px-2.5 py-1 ${
-                  isOverdue(task.dueDate) && !task.completed 
-                    ? 'bg-red-50 text-destructive' 
-                    : isDueSoon(task.dueDate) && !task.completed
-                    ? 'bg-amber-50 text-amber-700'
-                    : 'bg-secondary text-muted-foreground'
-                }`}>
-                  <CalendarCheck className="w-4 h-4" />
-                  {formatDate(task.dueDate)}
-                  {isOverdue(task.dueDate) && !task.completed && ' (באיחור!)'}
-                  {isDueSoon(task.dueDate) && !task.completed && ' (בקרוב)'}
-                </span>
-              )}
-              {task.docLinks.map((link, i) => (
-                <a key={i} href={link.url} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 text-sm text-primary hover:underline bg-primary/5 rounded-lg px-2.5 py-1"
-                  onClick={e => e.stopPropagation()}>
-                  <ExternalLink className="w-3.5 h-3.5" />{link.label}
-                </a>
-              ))}
-              {progress && (
-                <span className="flex items-center gap-1.5 text-sm text-muted-foreground bg-secondary rounded-lg px-2.5 py-1">
-                  <ListChecks className="w-4 h-4" />
-                  {progress.done}/{progress.total} סעיפים
-                </span>
-              )}
-            </div>
-
-            {/* Progress bar */}
-            {progress && (
-              <Progress value={progress.percent} className="h-1.5 mt-3" />
-            )}
-          </div>
-
-          {/* Action buttons */}
-          <div className="flex flex-col items-center gap-0.5 shrink-0 mt-1">
-            {isActive && (
-              <div className="flex flex-col gap-0.5 mb-1">
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => moveTask(index, 'up')} disabled={index === 0} title="הזז למעלה">
-                  <ArrowUp className="w-3.5 h-3.5 text-muted-foreground" />
-                </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => moveTask(index, 'down')} disabled={index === activeTasks.length - 1} title="הזז למטה">
-                  <ArrowDown className="w-3.5 h-3.5 text-muted-foreground" />
-                </Button>
-              </div>
-            )}
-            <div className="flex items-center gap-1">
-              {(task.subtasks && task.subtasks.length > 0) && (
-                <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => toggleExpand(task.id)}>
-                  {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronLeft className="w-4 h-4 text-muted-foreground" />}
-                </Button>
-              )}
-              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => openEdit(task)}>
-                <Pencil className="w-4 h-4 text-muted-foreground hover:text-foreground" />
-              </Button>
-              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => { if (confirm('למחוק את המשימה?')) onDeleteTask(task.id); }}>
-                <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* Subtasks section */}
-        <AnimatePresence>
-          {isExpanded && (
-            <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              style={{ overflow: 'hidden' }}
-            >
-              <div className="px-5 pb-4 pr-14 space-y-2 border-t border-border pt-3">
-                {task.subtasks?.map(sub => (
-                  <div key={sub.id} className="flex items-center gap-3 group/sub py-1.5 px-2 rounded-lg hover:bg-secondary/50 transition-colors">
-                    <button onClick={() => onUpdateSubtask?.(sub.id, { completed: !sub.completed })} className="shrink-0">
-                      {sub.completed ? (
-                        <CheckCircle2 className="w-5 h-5 text-emerald-500" />
-                      ) : (
-                        <Circle className="w-5 h-5 text-muted-foreground hover:text-primary transition-colors" />
-                      )}
-                    </button>
-                    <span className={`text-sm flex-1 ${sub.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
-                      {sub.title}
-                    </span>
-                    <button
-                      onClick={() => onDeleteSubtask?.(sub.id)}
-                      className="opacity-0 group-hover/sub:opacity-100 transition-opacity p-1"
-                    >
-                      <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" />
-                    </button>
-                  </div>
-                ))}
-                <div className="flex items-center gap-2 mt-2">
-                  <Input
-                    value={newSubtaskText[task.id] || ''}
-                    onChange={e => setNewSubtaskText(prev => ({ ...prev, [task.id]: e.target.value }))}
-                    onKeyDown={e => { if (e.key === 'Enter') handleAddSubtask(task.id); }}
-                    placeholder="הוסף סעיף..."
-                    className="h-9 text-sm flex-1 bg-secondary/50 border-0"
-                  />
-                  <Button size="sm" variant="ghost" className="h-9 px-3" onClick={() => handleAddSubtask(task.id)}>
-                    <Plus className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Quick add subtask or expand */}
-        {!isExpanded && (!task.subtasks || task.subtasks.length === 0) && !task.completed && (
-          <div className="px-5 pb-3 pr-14">
-            <button
-              onClick={() => toggleExpand(task.id)}
-              className="text-sm text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              הוסף סעיפים
-            </button>
-          </div>
-        )}
-
-        {!isExpanded && task.subtasks && task.subtasks.length > 0 && (
-          <button
-            onClick={() => toggleExpand(task.id)}
-            className="w-full px-5 pb-3 pr-14 text-sm text-muted-foreground hover:text-primary transition-colors flex items-center gap-1.5"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-            {task.subtasks.length} סעיפים
-          </button>
-        )}
-      </motion.div>
-    );
+    reordered.forEach((task, i) => {
+      if (task.sortOrder !== i) {
+        onEditTask(task.id, { sortOrder: i });
+      }
+    });
   };
 
   return (
@@ -336,7 +345,28 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                   <span className="bg-primary/10 text-primary rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold">{activeTasks.length}</span>
                   פעילות
                 </h3>
-                {activeTasks.map((task, i) => renderTask(task, i, true))}
+                <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                  <SortableContext items={activeTasks.map(t => t.id)} strategy={verticalListSortingStrategy}>
+                    {activeTasks.map((task, i) => (
+                      <SortableTaskItem
+                        key={task.id}
+                        task={task}
+                        index={i}
+                        isActive={true}
+                        isExpanded={expandedTasks.has(task.id)}
+                        onToggle={() => onToggleTask(task.id)}
+                        onEdit={() => openEdit(task)}
+                        onDelete={() => onDeleteTask(task.id)}
+                        onToggleExpand={() => toggleExpand(task.id)}
+                        newSubtaskText={newSubtaskText[task.id] || ''}
+                        onNewSubtaskTextChange={(text) => setNewSubtaskText(prev => ({ ...prev, [task.id]: text }))}
+                        onAddSubtask={() => handleAddSubtask(task.id)}
+                        onUpdateSubtask={onUpdateSubtask}
+                        onDeleteSubtask={onDeleteSubtask}
+                      />
+                    ))}
+                  </SortableContext>
+                </DndContext>
               </div>
             )}
             {completedTasks.length > 0 && (
@@ -345,7 +375,24 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                   <span className="bg-emerald-100 text-emerald-700 rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold">{completedTasks.length}</span>
                   הושלמו
                 </h3>
-                {completedTasks.map((task, i) => renderTask(task, activeTasks.length + i, false))}
+                {completedTasks.map((task, i) => (
+                  <SortableTaskItem
+                    key={task.id}
+                    task={task}
+                    index={activeTasks.length + i}
+                    isActive={false}
+                    isExpanded={expandedTasks.has(task.id)}
+                    onToggle={() => onToggleTask(task.id)}
+                    onEdit={() => openEdit(task)}
+                    onDelete={() => onDeleteTask(task.id)}
+                    onToggleExpand={() => toggleExpand(task.id)}
+                    newSubtaskText={newSubtaskText[task.id] || ''}
+                    onNewSubtaskTextChange={(text) => setNewSubtaskText(prev => ({ ...prev, [task.id]: text }))}
+                    onAddSubtask={() => handleAddSubtask(task.id)}
+                    onUpdateSubtask={onUpdateSubtask}
+                    onDeleteSubtask={onDeleteSubtask}
+                  />
+                ))}
               </div>
             )}
           </div>
