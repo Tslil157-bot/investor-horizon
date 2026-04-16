@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, GripVertical } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, GripVertical, ArrowUpDown, CalendarDays } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
