@@ -247,6 +247,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   const [dueDate, setDueDate] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [docLinks, setDocLinks] = useState('');
+  const [sortMode, setSortMode] = useState<'manual' | 'date'>('manual');
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
@@ -256,7 +257,16 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     ? tasks.filter(t => t.title.toLowerCase().includes(search.trim().toLowerCase()) || t.description.toLowerCase().includes(search.trim().toLowerCase()))
     : tasks;
 
-  const activeTasks = [...filtered].filter(t => !t.completed).sort((a, b) => a.sortOrder - b.sortOrder);
+  const activeTasks = [...filtered].filter(t => !t.completed).sort((a, b) => {
+    if (sortMode === 'date') {
+      // Tasks with due dates come first, sorted ascending. No date = end.
+      if (a.dueDate && b.dueDate) return new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+      if (a.dueDate && !b.dueDate) return -1;
+      if (!a.dueDate && b.dueDate) return 1;
+      return a.sortOrder - b.sortOrder;
+    }
+    return a.sortOrder - b.sortOrder;
+  });
   const completedTasks = filtered.filter(t => t.completed);
 
   const resetForm = () => {
