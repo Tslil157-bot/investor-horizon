@@ -1,9 +1,10 @@
 import { useState, useMemo, useEffect } from 'react';
-import { Plus, Search, LogOut } from 'lucide-react';
+import { Plus, Search, LogOut, Menu } from 'lucide-react';
 import { AnimatePresence } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useAuth } from '@/hooks/useAuth';
 import {
   useInvestors, useAddInvestor, useUpdateInvestor, useDeleteInvestor,
@@ -120,16 +121,34 @@ const Index = () => {
       )}
 
       <main className="flex-1 flex flex-col min-w-0">
-        <header className="px-6 py-4 border-b border-border flex items-center justify-between gap-4">
-          <div className="flex items-center gap-4 flex-1 min-w-0">
+        <header className="px-3 md:px-6 py-3 md:py-4 border-b border-border flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
+          <div className="flex items-center gap-2 md:gap-4 flex-1 min-w-0">
+            {activeTab === 'investors' && (
+              <Sheet>
+                <SheetTrigger asChild>
+                  <Button variant="ghost" size="icon" className="md:hidden h-9 w-9 shrink-0">
+                    <Menu className="w-5 h-5" />
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="right" className="p-0 w-[260px]">
+                  <AppSidebar
+                    variant="sheet"
+                    selectedSector={selectedSector}
+                    onSectorChange={setSelectedSector}
+                    sectorCounts={sectorCounts}
+                    totalCount={investors.length}
+                  />
+                </SheetContent>
+              </Sheet>
+            )}
             <Tabs value={activeTab} onValueChange={v => setActiveTab(v as any)}>
               <TabsList className="h-8">
-                <TabsTrigger value="investors" className="text-xs px-3 h-7">משקיעים</TabsTrigger>
-                <TabsTrigger value="dev-companies" className="text-xs px-3 h-7">חברות פיתוח</TabsTrigger>
-                <TabsTrigger value="tasks" className="text-xs px-3 h-7">משימות</TabsTrigger>
+                <TabsTrigger value="investors" className="text-xs px-2.5 md:px-3 h-7">משקיעים</TabsTrigger>
+                <TabsTrigger value="dev-companies" className="text-xs px-2.5 md:px-3 h-7">חברות</TabsTrigger>
+                <TabsTrigger value="tasks" className="text-xs px-2.5 md:px-3 h-7">משימות</TabsTrigger>
               </TabsList>
             </Tabs>
-            <div className="relative max-w-[240px] flex-1">
+            <div className="relative flex-1 md:max-w-[240px]">
               <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
               <Input
                 value={search}
@@ -139,9 +158,11 @@ const Index = () => {
               />
             </div>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 md:gap-4 justify-between md:justify-end">
             {activeTab === 'investors' && (
-              <FunnelSummary investors={selectedSector === 'all' ? investors : filtered} />
+              <div className="hidden lg:block">
+                <FunnelSummary investors={selectedSector === 'all' ? investors : filtered} />
+              </div>
             )}
             {activeTab !== 'tasks' && (
               <Button
@@ -150,7 +171,8 @@ const Index = () => {
                 className="h-8 gap-1.5 text-sm"
               >
                 <Plus className="w-3.5 h-3.5" />
-                {activeTab === 'investors' ? 'תיעוד פנייה' : 'חברה חדשה'}
+                <span className="hidden sm:inline">{activeTab === 'investors' ? 'תיעוד פנייה' : 'חברה חדשה'}</span>
+                <span className="sm:hidden">{activeTab === 'investors' ? 'פנייה' : 'חברה'}</span>
               </Button>
             )}
             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={signOut} title="התנתק">

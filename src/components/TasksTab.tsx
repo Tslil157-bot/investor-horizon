@@ -90,15 +90,15 @@ const SortableTaskItem = ({
 
   return (
     <div ref={setNodeRef} style={style} className={`border border-border border-r-4 ${getPriorityBorder(task.priority)} rounded-xl bg-card mb-3 transition-shadow hover:shadow-md ${task.completed ? 'opacity-50' : ''} ${isDragging ? 'shadow-xl ring-2 ring-primary/30' : ''}`}>
-      <div className="flex items-start gap-4 px-5 py-4">
+      <div className="flex items-start gap-2 sm:gap-4 px-3 sm:px-5 py-3 sm:py-4">
         {/* Drag handle */}
         {isActive && (
-          <button {...attributes} {...listeners} className="mt-2 shrink-0 cursor-grab active:cursor-grabbing touch-none p-1 -ml-2 rounded hover:bg-secondary transition-colors" title="גרור לשינוי סדר">
+          <button {...attributes} {...listeners} className="mt-1 shrink-0 cursor-grab active:cursor-grabbing touch-none p-1 rounded hover:bg-secondary transition-colors" title="גרור לשינוי סדר">
             <GripVertical className="w-5 h-5 text-muted-foreground" />
           </button>
         )}
 
-        <button onClick={onToggle} className="mt-1 shrink-0">
+        <button onClick={onToggle} className="mt-0.5 shrink-0">
           {task.completed ? (
             <CheckCircle2 className="w-6 h-6 text-emerald-500" />
           ) : (
@@ -107,33 +107,33 @@ const SortableTaskItem = ({
         </button>
 
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3 mb-2">
-            <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-primary/10 text-primary text-sm font-bold font-mono shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 mb-2 flex-wrap">
+            <span className="inline-flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-primary/10 text-primary text-xs sm:text-sm font-bold font-mono shrink-0">
               {index + 1}
             </span>
-            <h3 className={`text-base font-semibold ${task.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
+            <h3 className={`text-sm sm:text-base font-semibold break-words min-w-0 flex-1 ${task.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
               {task.title}
             </h3>
-            <Badge className={`text-sm px-3 py-1 border-0 font-bold ${TASK_PRIORITY_COLORS[task.priority]}`}>
+            <Badge className={`text-xs sm:text-sm px-2 sm:px-3 py-0.5 sm:py-1 border-0 font-bold ${TASK_PRIORITY_COLORS[task.priority]}`}>
               {task.priority === 'urgent' ? '🔴' : task.priority === 'high' ? '🟠' : task.priority === 'medium' ? '🔵' : '🟢'}{' '}
               {TASK_PRIORITY_LABELS[task.priority]}
             </Badge>
           </div>
 
           {task.description && (
-            <p className="text-sm text-muted-foreground mb-3 leading-relaxed">{task.description}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground mb-3 leading-relaxed break-words">{task.description}</p>
           )}
 
-          <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap">
             {task.dueDate && (
-              <span className={`flex items-center gap-1.5 text-sm font-medium rounded-lg px-2.5 py-1 ${
+              <span className={`flex items-center gap-1.5 text-xs sm:text-sm font-medium rounded-lg px-2 sm:px-2.5 py-1 ${
                 isOverdue(task.dueDate) && !task.completed
                   ? 'bg-red-50 text-destructive'
                   : isDueSoon(task.dueDate) && !task.completed
                   ? 'bg-amber-50 text-amber-700'
                   : 'bg-secondary text-muted-foreground'
               }`}>
-                <CalendarCheck className="w-4 h-4" />
+                <CalendarCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 {formatDate(task.dueDate)}
                 {isOverdue(task.dueDate) && !task.completed && ' (באיחור!)'}
                 {isDueSoon(task.dueDate) && !task.completed && ' (בקרוב)'}
@@ -141,15 +141,15 @@ const SortableTaskItem = ({
             )}
             {task.docLinks.map((link, i) => (
               <a key={i} href={link.url} target="_blank" rel="noopener noreferrer"
-                className="flex items-center gap-1.5 text-sm text-primary hover:underline bg-primary/5 rounded-lg px-2.5 py-1"
+                className="flex items-center gap-1.5 text-xs sm:text-sm text-primary hover:underline bg-primary/5 rounded-lg px-2 sm:px-2.5 py-1 max-w-[140px]"
                 onClick={e => e.stopPropagation()}>
-                <ExternalLink className="w-3.5 h-3.5" />{link.label}
+                <ExternalLink className="w-3.5 h-3.5 shrink-0" /><span className="truncate">{link.label}</span>
               </a>
             ))}
             {progress && (
-              <span className="flex items-center gap-1.5 text-sm text-muted-foreground bg-secondary rounded-lg px-2.5 py-1">
-                <ListChecks className="w-4 h-4" />
-                {progress.done}/{progress.total} סעיפים
+              <span className="flex items-center gap-1.5 text-xs sm:text-sm text-muted-foreground bg-secondary rounded-lg px-2 sm:px-2.5 py-1">
+                <ListChecks className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                {progress.done}/{progress.total}
               </span>
             )}
           </div>
@@ -157,16 +157,16 @@ const SortableTaskItem = ({
           {progress && <Progress value={progress.percent} className="h-1.5 mt-3" />}
         </div>
 
-        <div className="flex items-center gap-1 shrink-0 mt-1">
+        <div className="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1 shrink-0">
           {(task.subtasks && task.subtasks.length > 0) && (
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onToggleExpand}>
+            <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9" onClick={onToggleExpand}>
               {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronLeft className="w-4 h-4 text-muted-foreground" />}
             </Button>
           )}
-          <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onEdit}>
+          <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9" onClick={onEdit}>
             <Pencil className="w-4 h-4 text-muted-foreground hover:text-foreground" />
           </Button>
-          <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => { if (confirm('למחוק את המשימה?')) onDelete(); }}>
+          <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9" onClick={() => { if (confirm('למחוק את המשימה?')) onDelete(); }}>
             <Trash2 className="w-4 h-4 text-muted-foreground hover:text-destructive" />
           </Button>
         </div>
@@ -339,8 +339,8 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   };
 
   return (
-    <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto p-6">
+    <div className="flex flex-col h-full relative">
+      <div className="flex-1 overflow-y-auto p-3 sm:p-6 pb-24">
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-muted-foreground">
             <Clock className="w-14 h-14 mb-4 opacity-30" />
@@ -351,22 +351,22 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
           <div className="max-w-3xl mx-auto space-y-2">
             {activeTasks.length > 0 && (
               <div className="mb-6">
-              <div className="flex items-center justify-between mb-3 px-1">
-                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+              <div className="flex items-center justify-between mb-3 px-1 gap-2 flex-wrap">
+                <h3 className="text-xs sm:text-sm font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                   <span className="bg-primary/10 text-primary rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold">{activeTasks.length}</span>
                   פעילות
                 </h3>
                 <div className="flex items-center gap-1 bg-secondary rounded-lg p-1">
                   <button
                     onClick={() => setSortMode('manual')}
-                    className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md transition-colors ${sortMode === 'manual' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    className={`flex items-center gap-1.5 text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-md transition-colors ${sortMode === 'manual' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                   >
                     <GripVertical className="w-3.5 h-3.5" />
                     ידני
                   </button>
                   <button
                     onClick={() => setSortMode('date')}
-                    className={`flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md transition-colors ${sortMode === 'date' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                    className={`flex items-center gap-1.5 text-xs font-medium px-2.5 sm:px-3 py-1.5 rounded-md transition-colors ${sortMode === 'date' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                   >
                     <CalendarDays className="w-3.5 h-3.5" />
                     לפי תאריך
@@ -399,7 +399,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
             )}
             {completedTasks.length > 0 && (
               <div>
-                <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3 px-1 flex items-center gap-2">
+                <h3 className="text-xs sm:text-sm font-bold text-muted-foreground uppercase tracking-wider mb-3 px-1 flex items-center gap-2">
                   <span className="bg-emerald-100 text-emerald-700 rounded-full w-7 h-7 flex items-center justify-center text-xs font-bold">{completedTasks.length}</span>
                   הושלמו
                 </h3>
@@ -427,8 +427,8 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
         )}
       </div>
 
-      <div className="absolute bottom-6 left-6">
-        <Button onClick={openAdd} size="lg" className="h-12 gap-2 shadow-lg text-base px-6 rounded-xl">
+      <div className="fixed md:absolute bottom-4 md:bottom-6 left-4 md:left-6 z-30">
+        <Button onClick={openAdd} size="lg" className="h-12 gap-2 shadow-lg text-base px-5 sm:px-6 rounded-xl">
           <Plus className="w-5 h-5" />
           משימה חדשה
         </Button>

@@ -1,17 +1,21 @@
-import { useState } from 'react';
-import { LayoutDashboard, Archive, Plus } from 'lucide-react';
-import { SECTORS, Sector, SECTOR_COLORS } from '@/types/investor';
+import { LayoutDashboard, Archive } from 'lucide-react';
+import { SECTORS, Sector } from '@/types/investor';
 
 interface AppSidebarProps {
   selectedSector: Sector | 'all';
   onSectorChange: (sector: Sector | 'all') => void;
   sectorCounts: Record<string, number>;
   totalCount: number;
+  variant?: 'fixed' | 'sheet';
 }
 
-const AppSidebar = ({ selectedSector, onSectorChange, sectorCounts, totalCount }: AppSidebarProps) => {
+const AppSidebar = ({ selectedSector, onSectorChange, sectorCounts, totalCount, variant = 'fixed' }: AppSidebarProps) => {
+  const containerClass = variant === 'fixed'
+    ? 'hidden md:flex w-[240px] h-screen border-l border-border bg-card flex-col flex-shrink-0'
+    : 'flex w-full h-full bg-card flex-col';
+
   return (
-    <aside className="w-[240px] h-screen border-l border-border bg-card flex flex-col flex-shrink-0">
+    <aside className={containerClass}>
       <div className="p-5 border-b border-border">
         <h1 className="text-lg font-bold text-foreground tracking-tight font-display">InvestorFlow</h1>
         <p className="text-xs text-muted-foreground mt-0.5">ניהול סבב גיוס</p>
@@ -20,7 +24,7 @@ const AppSidebar = ({ selectedSector, onSectorChange, sectorCounts, totalCount }
       <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
         <button
           onClick={() => onSectorChange('all')}
-          className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors ${
+          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-md text-sm transition-colors ${
             selectedSector === 'all'
               ? 'bg-primary text-primary-foreground'
               : 'text-foreground hover:bg-accent'
@@ -41,7 +45,7 @@ const AppSidebar = ({ selectedSector, onSectorChange, sectorCounts, totalCount }
           <button
             key={sector}
             onClick={() => onSectorChange(sector)}
-            className={`w-full flex items-center justify-between px-3 py-1.5 rounded-md text-sm transition-colors ${
+            className={`w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition-colors ${
               selectedSector === sector
                 ? 'bg-primary text-primary-foreground'
                 : 'text-foreground hover:bg-accent'
