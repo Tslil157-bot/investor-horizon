@@ -21,7 +21,7 @@ const InvestorDetail = ({ investor, onClose, onUpdateStatus, onUpdateNotes, onDe
       initial={{ opacity: 0, x: -20 }}
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: -20 }}
-      className="w-[360px] border-r border-border bg-card h-full overflow-y-auto flex-shrink-0"
+      className="fixed inset-0 z-40 md:static md:inset-auto w-full md:w-[360px] border-r border-border bg-card h-full overflow-y-auto flex-shrink-0"
     >
       <div className="p-5 border-b border-border flex items-center justify-between">
         <h2 className="font-semibold text-foreground">{investor.name}</h2>
