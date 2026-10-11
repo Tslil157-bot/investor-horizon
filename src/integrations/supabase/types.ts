@@ -102,6 +102,7 @@ export type Database = {
           due_date: string | null
           id: string
           sort_order: number
+          start_date: string | null
           task_id: string
           title: string
           user_id: string
@@ -112,6 +113,7 @@ export type Database = {
           due_date?: string | null
           id?: string
           sort_order?: number
+          start_date?: string | null
           task_id: string
           title: string
           user_id: string
@@ -122,6 +124,7 @@ export type Database = {
           due_date?: string | null
           id?: string
           sort_order?: number
+          start_date?: string | null
           task_id?: string
           title?: string
           user_id?: string

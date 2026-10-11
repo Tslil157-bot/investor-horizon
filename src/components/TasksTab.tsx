@@ -20,8 +20,8 @@ interface TasksTabProps {
   onEditTask: (id: string, task: Partial<Omit<CrmTask, 'id'>>) => void;
   onDeleteTask: (id: string) => void;
   onToggleTask: (id: string) => void;
-  onAddSubtask?: (taskId: string, title: string, sortOrder: number, dueDate?: string) => void;
-  onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean; dueDate?: string | null }) => void;
+  onAddSubtask?: (taskId: string, title: string, sortOrder: number, dueDate?: string, startDate?: string) => void;
+  onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean; dueDate?: string | null; startDate?: string | null }) => void;
   onDeleteSubtask?: (id: string) => void;
   search: string;
 }
@@ -40,8 +40,10 @@ interface SortableTaskProps {
   onNewSubtaskTextChange: (text: string) => void;
   newSubtaskDate: string;
   onNewSubtaskDateChange: (date: string) => void;
+  newSubtaskStartDate: string;
+  onNewSubtaskStartDateChange: (date: string) => void;
   onAddSubtask: () => void;
-  onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean; dueDate?: string | null }) => void;
+  onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean; dueDate?: string | null; startDate?: string | null }) => void;
   onDeleteSubtask?: (id: string) => void;
 }
 
@@ -78,7 +80,7 @@ const getSubtaskProgress = (subtasks?: Subtask[]) => {
 
 const SortableTaskItem = ({
   task, index, isActive, isExpanded, onToggle, onEdit, onDelete, onToggleExpand,
-  newSubtaskText, onNewSubtaskTextChange, newSubtaskDate, onNewSubtaskDateChange, onAddSubtask, onUpdateSubtask, onDeleteSubtask,
+  newSubtaskText, onNewSubtaskTextChange, newSubtaskDate, onNewSubtaskDateChange, newSubtaskStartDate, onNewSubtaskStartDateChange, onAddSubtask, onUpdateSubtask, onDeleteSubtask,
 }: SortableTaskProps) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
   const style = {
@@ -217,6 +219,20 @@ const SortableTaskItem = ({
                         onClick={e => { try { (e.currentTarget as HTMLInputElement).showPicker?.(); } catch {} }}
                       />
                     </label>
+                    <label
+                      className="inline-flex items-center gap-1 text-xs rounded-md px-1.5 py-0.5 cursor-pointer bg-secondary text-muted-foreground"
+                      title="תאריך התחלה"
+                    >
+                      <CalendarDays className="w-3 h-3" />
+                      {sub.startDate ? formatDate(sub.startDate) : 'התחלה'}
+                      <input
+                        type="date"
+                        value={sub.startDate || ''}
+                        onChange={e => onUpdateSubtask?.(sub.id, { startDate: e.target.value || null })}
+                        className="w-0 h-0 opacity-0 absolute"
+                        onClick={e => { try { (e.currentTarget as HTMLInputElement).showPicker?.(); } catch {} }}
+                      />
+                    </label>
                   </div>
                   <button onClick={() => onDeleteSubtask?.(sub.id)} className="sm:opacity-0 sm:group-hover/sub:opacity-100 transition-opacity p-1">
                     <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" />
@@ -236,7 +252,14 @@ const SortableTaskItem = ({
                   value={newSubtaskDate}
                   onChange={e => onNewSubtaskDateChange(e.target.value)}
                   title="תאריך יעד לסעיף"
-                  className="h-9 text-sm w-[9.5rem] shrink-0 bg-secondary/50 border-0"
+                  className="h-9 text-sm w-[8rem] shrink-0 bg-secondary/50 border-0"
+                />
+                <Input
+                  type="date"
+                  value={newSubtaskStartDate}
+                  onChange={e => onNewSubtaskStartDateChange(e.target.value)}
+                  title="תאריך התחלה לסעיף"
+                  className="h-9 text-sm w-[8rem] shrink-0 bg-secondary/50 border-0"
                 />
                 <Button size="sm" variant="ghost" className="h-9 px-3" onClick={onAddSubtask}>
                   <Plus className="w-4 h-4" />
@@ -274,6 +297,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   const [expandedTasks, setExpandedTasks] = useState<Set<string>>(new Set());
   const [newSubtaskText, setNewSubtaskText] = useState<Record<string, string>>({});
   const [newSubtaskDate, setNewSubtaskDate] = useState<Record<string, string>>({});
+  const [newSubtaskStartDate, setNewSubtaskStartDate] = useState<Record<string, string>>({});
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [dueDate, setDueDate] = useState('');
@@ -346,9 +370,10 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     const text = newSubtaskText[taskId]?.trim();
     if (!text || !onAddSubtask) return;
     const task = tasks.find(t => t.id === taskId);
-    onAddSubtask(taskId, text, (task?.subtasks?.length || 0), newSubtaskDate[taskId] || undefined);
+    onAddSubtask(taskId, text, (task?.subtasks?.length || 0), newSubtaskDate[taskId] || undefined, newSubtaskStartDate[taskId] || undefined);
     setNewSubtaskText(prev => ({ ...prev, [taskId]: '' }));
     setNewSubtaskDate(prev => ({ ...prev, [taskId]: '' }));
+    setNewSubtaskStartDate(prev => ({ ...prev, [taskId]: '' }));
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -423,6 +448,8 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                         onNewSubtaskTextChange={(text) => setNewSubtaskText(prev => ({ ...prev, [task.id]: text }))}
                         newSubtaskDate={newSubtaskDate[task.id] || ''}
                         onNewSubtaskDateChange={(date) => setNewSubtaskDate(prev => ({ ...prev, [task.id]: date }))}
+                        newSubtaskStartDate={newSubtaskStartDate[task.id] || ''}
+                        onNewSubtaskStartDateChange={(date) => setNewSubtaskStartDate(prev => ({ ...prev, [task.id]: date }))}
                         onAddSubtask={() => handleAddSubtask(task.id)}
                         onUpdateSubtask={onUpdateSubtask}
                         onDeleteSubtask={onDeleteSubtask}
@@ -453,6 +480,8 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                     onNewSubtaskTextChange={(text) => setNewSubtaskText(prev => ({ ...prev, [task.id]: text }))}
                     newSubtaskDate={newSubtaskDate[task.id] || ''}
                     onNewSubtaskDateChange={(date) => setNewSubtaskDate(prev => ({ ...prev, [task.id]: date }))}
+                    newSubtaskStartDate={newSubtaskStartDate[task.id] || ''}
+                    onNewSubtaskStartDateChange={(date) => setNewSubtaskStartDate(prev => ({ ...prev, [task.id]: date }))}
                     onAddSubtask={() => handleAddSubtask(task.id)}
                     onUpdateSubtask={onUpdateSubtask}
                     onDeleteSubtask={onDeleteSubtask}

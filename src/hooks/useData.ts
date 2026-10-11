@@ -180,6 +180,7 @@ export const useTasks = () => {
             completed: s.completed,
             sortOrder: s.sort_order,
             dueDate: s.due_date || undefined,
+            startDate: s.start_date || undefined,
           };
           if (!subtasksMap[s.task_id]) subtasksMap[s.task_id] = [];
           subtasksMap[s.task_id].push(sub);
@@ -258,13 +259,14 @@ export const useAddSubtask = () => {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ taskId, title, sortOrder, dueDate }: { taskId: string; title: string; sortOrder: number; dueDate?: string }) => {
+    mutationFn: async ({ taskId, title, sortOrder, dueDate, startDate }: { taskId: string; title: string; sortOrder: number; dueDate?: string; startDate?: string }) => {
       const { error } = await supabase.from('task_subtasks').insert({
         task_id: taskId,
         user_id: user!.id,
         title,
         sort_order: sortOrder,
         due_date: dueDate || null,
+        start_date: startDate || null,
       });
       if (error) throw error;
     },
@@ -275,11 +277,12 @@ export const useAddSubtask = () => {
 export const useUpdateSubtask = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...data }: { id: string; title?: string; completed?: boolean; dueDate?: string | null }) => {
-      const update: { title?: string; completed?: boolean; due_date?: string | null } = {};
+    mutationFn: async ({ id, ...data }: { id: string; title?: string; completed?: boolean; dueDate?: string | null; startDate?: string | null }) => {
+      const update: { title?: string; completed?: boolean; due_date?: string | null; start_date?: string | null } = {};
       if (data.title !== undefined) update.title = data.title;
       if (data.completed !== undefined) update.completed = data.completed;
       if (data.dueDate !== undefined) update.due_date = data.dueDate;
+      if (data.startDate !== undefined) update.start_date = data.startDate;
       const { error } = await supabase.from('task_subtasks').update(update).eq('id', id);
       if (error) throw error;
     },
