@@ -179,6 +179,7 @@ export const useTasks = () => {
             title: s.title,
             completed: s.completed,
             sortOrder: s.sort_order,
+            dueDate: s.due_date || undefined,
           };
           if (!subtasksMap[s.task_id]) subtasksMap[s.task_id] = [];
           subtasksMap[s.task_id].push(sub);
@@ -257,12 +258,13 @@ export const useAddSubtask = () => {
   const { user } = useAuth();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ taskId, title, sortOrder }: { taskId: string; title: string; sortOrder: number }) => {
+    mutationFn: async ({ taskId, title, sortOrder, dueDate }: { taskId: string; title: string; sortOrder: number; dueDate?: string }) => {
       const { error } = await supabase.from('task_subtasks').insert({
         task_id: taskId,
         user_id: user!.id,
         title,
         sort_order: sortOrder,
+        due_date: dueDate || null,
       });
       if (error) throw error;
     },
@@ -273,10 +275,11 @@ export const useAddSubtask = () => {
 export const useUpdateSubtask = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...data }: { id: string; title?: string; completed?: boolean }) => {
-      const update: { title?: string; completed?: boolean } = {};
+    mutationFn: async ({ id, ...data }: { id: string; title?: string; completed?: boolean; dueDate?: string | null }) => {
+      const update: { title?: string; completed?: boolean; due_date?: string | null } = {};
       if (data.title !== undefined) update.title = data.title;
       if (data.completed !== undefined) update.completed = data.completed;
+      if (data.dueDate !== undefined) update.due_date = data.dueDate;
       const { error } = await supabase.from('task_subtasks').update(update).eq('id', id);
       if (error) throw error;
     },
