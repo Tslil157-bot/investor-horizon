@@ -180,6 +180,7 @@ export const useTasks = () => {
             completed: s.completed,
             sortOrder: s.sort_order,
             dueDate: s.due_date || undefined,
+            startDate: s.start_date || undefined,
           };
           if (!subtasksMap[s.task_id]) subtasksMap[s.task_id] = [];
           subtasksMap[s.task_id].push(sub);
