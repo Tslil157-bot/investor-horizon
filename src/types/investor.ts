@@ -118,6 +118,7 @@ export interface Subtask {
   completed: boolean;
   sortOrder: number;
   dueDate?: string;
+  startDate?: string;
 }
 
 export interface CrmTask {
