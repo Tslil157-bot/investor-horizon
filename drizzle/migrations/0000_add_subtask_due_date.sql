@@ -1,0 +1,1 @@
+ALTER TABLE public.task_subtasks ADD COLUMN due_date text;

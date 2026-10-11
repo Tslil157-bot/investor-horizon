@@ -99,6 +99,7 @@ export type Database = {
         Row: {
           completed: boolean
           created_at: string
+          due_date: string | null
           id: string
           sort_order: number
           task_id: string
@@ -108,6 +109,7 @@ export type Database = {
         Insert: {
           completed?: boolean
           created_at?: string
+          due_date?: string | null
           id?: string
           sort_order?: number
           task_id: string
@@ -117,6 +119,7 @@ export type Database = {
         Update: {
           completed?: boolean
           created_at?: string
+          due_date?: string | null
           id?: string
           sort_order?: number
           task_id?: string
