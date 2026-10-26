@@ -52,6 +52,7 @@ const getPriorityBorder = (priority: TaskPriority) => {
     case 'urgent': return 'border-r-red-500';
     case 'high': return 'border-r-amber-500';
     case 'medium': return 'border-r-blue-400';
+    case 'frozen': return 'border-r-slate-300';
     case 'low': return 'border-r-muted';
   }
 };
@@ -139,7 +140,7 @@ const SortableTaskItem = ({
               {task.title}
             </h3>
             <Badge className={`text-xs sm:text-sm px-2 sm:px-3 py-0.5 sm:py-1 border-0 font-bold ${TASK_PRIORITY_COLORS[task.priority]}`}>
-              {task.priority === 'urgent' ? '🔴' : task.priority === 'high' ? '🟠' : task.priority === 'medium' ? '🔵' : '🟢'}{' '}
+              {task.priority === 'urgent' ? '🔴' : task.priority === 'high' ? '🟠' : task.priority === 'medium' ? '🔵' : task.priority === 'frozen' ? '❄️' : '🟢'}{' '}
               {TASK_PRIORITY_LABELS[task.priority]}
             </Badge>
           </div>
@@ -600,6 +601,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                     <SelectItem value="medium">🔵 בינונית</SelectItem>
                     <SelectItem value="high">🟠 גבוהה</SelectItem>
                     <SelectItem value="urgent">🔴 דחופה</SelectItem>
+                    <SelectItem value="frozen">❄️ מוקפא</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
