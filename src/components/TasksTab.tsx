@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, GripVertical, CalendarDays } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, GripVertical, CalendarDays, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
@@ -91,6 +91,26 @@ const SortableTaskItem = ({
   };
 
   const progress = getSubtaskProgress(task.subtasks);
+
+  // Inline editing of a subtask (title + dates)
+  const [editingSubId, setEditingSubId] = useState<string | null>(null);
+  const [editSubTitle, setEditSubTitle] = useState('');
+  const [editSubDue, setEditSubDue] = useState('');
+  const [editSubStart, setEditSubStart] = useState('');
+
+  const startEditSub = (sub: Subtask) => {
+    setEditingSubId(sub.id);
+    setEditSubTitle(sub.title);
+    setEditSubDue(sub.dueDate || '');
+    setEditSubStart(sub.startDate || '');
+  };
+
+  const saveEditSub = (id: string) => {
+    const t = editSubTitle.trim();
+    if (!t) return;
+    onUpdateSubtask?.(id, { title: t, dueDate: editSubDue || null, startDate: editSubStart || null });
+    setEditingSubId(null);
+  };
 
   return (
     <div ref={setNodeRef} style={style} className={`border border-border border-r-4 ${getPriorityBorder(task.priority)} rounded-xl bg-card mb-3 transition-shadow hover:shadow-md ${task.completed ? 'opacity-50' : ''} ${isDragging ? 'shadow-xl ring-2 ring-primary/30' : ''}`}>
@@ -186,9 +206,52 @@ const SortableTaskItem = ({
             style={{ overflow: 'hidden' }}
           >
             <div className="px-5 pb-4 pr-14 space-y-2 border-t border-border pt-3">
-              {task.subtasks?.map(sub => (
+              {task.subtasks?.map(sub => editingSubId === sub.id ? (
+                <div key={sub.id} className="flex flex-wrap items-center gap-2 py-1.5 px-2 rounded-lg bg-primary/5">
+                  <Input
+                    value={editSubTitle}
+                    onChange={e => setEditSubTitle(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') saveEditSub(sub.id);
+                      if (e.key === 'Escape') setEditingSubId(null);
+                    }}
+                    placeholder="כותרת הסעיף"
+                    className="h-8 text-sm flex-1 min-w-[9rem] bg-background"
+                    autoFocus
+                  />
+                  <label className="inline-flex items-center gap-1 text-xs text-muted-foreground shrink-0">
+                    <CalendarCheck className="w-3 h-3" />
+                    <Input
+                      type="date"
+                      value={editSubDue}
+                      onChange={e => setEditSubDue(e.target.value)}
+                      title="תאריך יעד"
+                      className="h-8 text-xs w-[8rem] bg-background border-0 px-1"
+                    />
+                  </label>
+                  <label className="inline-flex items-center gap-1 text-xs text-muted-foreground shrink-0">
+                    <CalendarDays className="w-3 h-3" />
+                    <Input
+                      type="date"
+                      value={editSubStart}
+                      onChange={e => setEditSubStart(e.target.value)}
+                      title="תאריך התחלה"
+                      className="h-8 text-xs w-[8rem] bg-background border-0 px-1"
+                    />
+                  </label>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => saveEditSub(sub.id)} title="שמור">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditingSubId(null)} title="בטל">
+                      <X className="w-4 h-4 text-muted-foreground" />
+                    </Button>
+                  </div>
+                </div>
+              ) : (
                 <div key={sub.id} className="flex items-center gap-3 group/sub py-1.5 px-2 rounded-lg hover:bg-secondary/50 transition-colors">
                   <button onClick={() => onUpdateSubtask?.(sub.id, { completed: !sub.completed })} className="shrink-0">
+
                     {sub.completed ? (
                       <CheckCircle2 className="w-5 h-5 text-emerald-500" />
                     ) : (
@@ -196,9 +259,14 @@ const SortableTaskItem = ({
                     )}
                   </button>
                   <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className={`text-sm break-words ${sub.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
+                    <span
+                      onClick={() => startEditSub(sub)}
+                      className={`text-sm break-words cursor-pointer ${sub.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}
+                      title="לחצי לעריכה"
+                    >
                       {sub.title}
                     </span>
+
                     <label
                       className={`inline-flex items-center gap-1 text-xs rounded-md px-1.5 py-0.5 cursor-pointer ${
                         sub.dueDate && !sub.completed && isOverdue(sub.dueDate)
@@ -234,11 +302,15 @@ const SortableTaskItem = ({
                       />
                     </label>
                   </div>
+                  <button onClick={() => startEditSub(sub)} className="sm:opacity-0 sm:group-hover/sub:opacity-100 transition-opacity p-1" title="ערוך סעיף">
+                    <Pencil className="w-3.5 h-3.5 text-muted-foreground hover:text-foreground" />
+                  </button>
                   <button onClick={() => onDeleteSubtask?.(sub.id)} className="sm:opacity-0 sm:group-hover/sub:opacity-100 transition-opacity p-1">
                     <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" />
                   </button>
                 </div>
               ))}
+
               <div className="flex items-center gap-2 mt-2">
                 <Input
                   value={newSubtaskText}
