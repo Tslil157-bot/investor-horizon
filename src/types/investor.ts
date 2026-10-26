@@ -104,7 +104,7 @@ export const DEV_STATUS_COLORS: Record<DevCompanyStatus, string> = {
 };
 
 // === Task Types ===
-export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
+export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent' | 'frozen';
 
 export interface DocLink {
   url: string;
@@ -138,6 +138,7 @@ export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
   medium: 'בינונית',
   high: 'גבוהה',
   urgent: 'דחופה',
+  frozen: 'מוקפא',
 };
 
 export const TASK_PRIORITY_COLORS: Record<TaskPriority, string> = {
@@ -145,5 +146,6 @@ export const TASK_PRIORITY_COLORS: Record<TaskPriority, string> = {
   medium: 'bg-blue-50 text-blue-700',
   high: 'bg-amber-50 text-amber-700',
   urgent: 'bg-red-50 text-red-600',
+  frozen: 'bg-slate-100 text-slate-500',
 };
 
