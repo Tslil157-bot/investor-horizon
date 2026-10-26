@@ -152,16 +152,16 @@ const SortableTaskItem = ({
           <div className="flex items-center gap-2 flex-wrap">
             {task.dueDate && (
               <span className={`flex items-center gap-1.5 text-xs sm:text-sm font-medium rounded-lg px-2 sm:px-2.5 py-1 ${
-                isOverdue(task.dueDate) && !task.completed
+                isOverdue(task.dueDate) && !task.completed && task.priority !== 'frozen'
                   ? 'bg-red-50 text-destructive'
-                  : isDueSoon(task.dueDate) && !task.completed
+                  : isDueSoon(task.dueDate) && !task.completed && task.priority !== 'frozen'
                   ? 'bg-amber-50 text-amber-700'
                   : 'bg-secondary text-muted-foreground'
               }`}>
                 <CalendarCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                 {formatDate(task.dueDate)}
-                {isOverdue(task.dueDate) && !task.completed && ' (באיחור!)'}
-                {isDueSoon(task.dueDate) && !task.completed && ' (בקרוב)'}
+                {isOverdue(task.dueDate) && !task.completed && task.priority !== 'frozen' && ' (באיחור!)'}
+                {isDueSoon(task.dueDate) && !task.completed && task.priority !== 'frozen' && ' (בקרוב)'}
               </span>
             )}
             {task.docLinks.map((link, i) => (
