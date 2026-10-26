@@ -259,9 +259,14 @@ const SortableTaskItem = ({
                     )}
                   </button>
                   <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className={`text-sm break-words ${sub.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
+                    <span
+                      onClick={() => startEditSub(sub)}
+                      className={`text-sm break-words cursor-pointer ${sub.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}
+                      title="לחצי לעריכה"
+                    >
                       {sub.title}
                     </span>
+
                     <label
                       className={`inline-flex items-center gap-1 text-xs rounded-md px-1.5 py-0.5 cursor-pointer ${
                         sub.dueDate && !sub.completed && isOverdue(sub.dueDate)
@@ -297,11 +302,15 @@ const SortableTaskItem = ({
                       />
                     </label>
                   </div>
+                  <button onClick={() => startEditSub(sub)} className="sm:opacity-0 sm:group-hover/sub:opacity-100 transition-opacity p-1" title="ערוך סעיף">
+                    <Pencil className="w-3.5 h-3.5 text-muted-foreground hover:text-foreground" />
+                  </button>
                   <button onClick={() => onDeleteSubtask?.(sub.id)} className="sm:opacity-0 sm:group-hover/sub:opacity-100 transition-opacity p-1">
                     <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" />
                   </button>
                 </div>
               ))}
+
               <div className="flex items-center gap-2 mt-2">
                 <Input
                   value={newSubtaskText}
