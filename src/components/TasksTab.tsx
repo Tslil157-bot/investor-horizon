@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, GripVertical, CalendarDays } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, GripVertical, CalendarDays, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
@@ -91,6 +91,26 @@ const SortableTaskItem = ({
   };
 
   const progress = getSubtaskProgress(task.subtasks);
+
+  // Inline editing of a subtask (title + dates)
+  const [editingSubId, setEditingSubId] = useState<string | null>(null);
+  const [editSubTitle, setEditSubTitle] = useState('');
+  const [editSubDue, setEditSubDue] = useState('');
+  const [editSubStart, setEditSubStart] = useState('');
+
+  const startEditSub = (sub: Subtask) => {
+    setEditingSubId(sub.id);
+    setEditSubTitle(sub.title);
+    setEditSubDue(sub.dueDate || '');
+    setEditSubStart(sub.startDate || '');
+  };
+
+  const saveEditSub = (id: string) => {
+    const t = editSubTitle.trim();
+    if (!t) return;
+    onUpdateSubtask?.(id, { title: t, dueDate: editSubDue || null, startDate: editSubStart || null });
+    setEditingSubId(null);
+  };
 
   return (
     <div ref={setNodeRef} style={style} className={`border border-border border-r-4 ${getPriorityBorder(task.priority)} rounded-xl bg-card mb-3 transition-shadow hover:shadow-md ${task.completed ? 'opacity-50' : ''} ${isDragging ? 'shadow-xl ring-2 ring-primary/30' : ''}`}>
