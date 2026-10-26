@@ -185,7 +185,16 @@ export const useTasks = () => {
           if (!subtasksMap[s.task_id]) subtasksMap[s.task_id] = [];
           subtasksMap[s.task_id].push(sub);
         });
+
+        // Sort each task's subtasks by date: start date first, otherwise due date; undated at the end.
+        Object.values(subtasksMap).forEach(list => list.sort((a, b) => {
+          const da = a.startDate || a.dueDate || '9999-12-31';
+          const db = b.startDate || b.dueDate || '9999-12-31';
+          if (da !== db) return da < db ? -1 : 1;
+          return a.sortOrder - b.sortOrder;
+        }));
       }
+
 
       return (data || []).map(row => ({
         id: row.id,
