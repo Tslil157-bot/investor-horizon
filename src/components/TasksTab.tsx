@@ -206,9 +206,52 @@ const SortableTaskItem = ({
             style={{ overflow: 'hidden' }}
           >
             <div className="px-5 pb-4 pr-14 space-y-2 border-t border-border pt-3">
-              {task.subtasks?.map(sub => (
+              {task.subtasks?.map(sub => editingSubId === sub.id ? (
+                <div key={sub.id} className="flex flex-wrap items-center gap-2 py-1.5 px-2 rounded-lg bg-primary/5">
+                  <Input
+                    value={editSubTitle}
+                    onChange={e => setEditSubTitle(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter') saveEditSub(sub.id);
+                      if (e.key === 'Escape') setEditingSubId(null);
+                    }}
+                    placeholder="כותרת הסעיף"
+                    className="h-8 text-sm flex-1 min-w-[9rem] bg-background"
+                    autoFocus
+                  />
+                  <label className="inline-flex items-center gap-1 text-xs text-muted-foreground shrink-0">
+                    <CalendarCheck className="w-3 h-3" />
+                    <Input
+                      type="date"
+                      value={editSubDue}
+                      onChange={e => setEditSubDue(e.target.value)}
+                      title="תאריך יעד"
+                      className="h-8 text-xs w-[8rem] bg-background border-0 px-1"
+                    />
+                  </label>
+                  <label className="inline-flex items-center gap-1 text-xs text-muted-foreground shrink-0">
+                    <CalendarDays className="w-3 h-3" />
+                    <Input
+                      type="date"
+                      value={editSubStart}
+                      onChange={e => setEditSubStart(e.target.value)}
+                      title="תאריך התחלה"
+                      className="h-8 text-xs w-[8rem] bg-background border-0 px-1"
+                    />
+                  </label>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => saveEditSub(sub.id)} title="שמור">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditingSubId(null)} title="בטל">
+                      <X className="w-4 h-4 text-muted-foreground" />
+                    </Button>
+                  </div>
+                </div>
+              ) : (
                 <div key={sub.id} className="flex items-center gap-3 group/sub py-1.5 px-2 rounded-lg hover:bg-secondary/50 transition-colors">
                   <button onClick={() => onUpdateSubtask?.(sub.id, { completed: !sub.completed })} className="shrink-0">
+
                     {sub.completed ? (
                       <CheckCircle2 className="w-5 h-5 text-emerald-500" />
                     ) : (
