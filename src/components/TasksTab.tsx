@@ -13,6 +13,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
 import { CrmTask, TaskPriority, TASK_PRIORITY_LABELS, TASK_PRIORITY_COLORS, Subtask } from '@/types/investor';
+import { Fragment } from 'react';
+
+const monthKey = (d?: string) => (d ? d.slice(0, 7) : 'none');
+const monthLabel = (d?: string) =>
+  d ? new Date(d + 'T00:00:00').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' }) : 'ללא תאריך';
 
 interface TasksTabProps {
   tasks: CrmTask[];
@@ -97,19 +102,16 @@ const SortableTaskItem = ({
   const [editingSubId, setEditingSubId] = useState<string | null>(null);
   const [editSubTitle, setEditSubTitle] = useState('');
   const [editSubDue, setEditSubDue] = useState('');
-  const [editSubStart, setEditSubStart] = useState('');
-
   const startEditSub = (sub: Subtask) => {
     setEditingSubId(sub.id);
     setEditSubTitle(sub.title);
     setEditSubDue(sub.dueDate || '');
-    setEditSubStart(sub.startDate || '');
   };
 
   const saveEditSub = (id: string) => {
     const t = editSubTitle.trim();
     if (!t) return;
-    onUpdateSubtask?.(id, { title: t, dueDate: editSubDue || null, startDate: editSubStart || null });
+    onUpdateSubtask?.(id, { title: t, dueDate: editSubDue || null, startDate: null });
     setEditingSubId(null);
   };
 
@@ -207,8 +209,19 @@ const SortableTaskItem = ({
             style={{ overflow: 'hidden' }}
           >
             <div className="px-5 pb-4 pr-14 space-y-2 border-t border-border pt-3">
-              {task.subtasks?.map(sub => editingSubId === sub.id ? (
-                <div key={sub.id} className="flex flex-wrap items-center gap-2 py-1.5 px-2 rounded-lg bg-primary/5">
+              {task.subtasks?.map((sub, i) => {
+                const m = monthKey(sub.dueDate);
+                const prevM = i > 0 ? monthKey(task.subtasks![i - 1].dueDate) : null;
+                return (
+                <Fragment key={sub.id}>
+                {m !== prevM && (
+                  <div className="flex items-center gap-2 pt-2 first:pt-0">
+                    <span className="text-xs font-bold text-primary bg-primary/10 rounded-md px-2 py-0.5">{monthLabel(sub.dueDate)}</span>
+                    <div className="flex-1 h-px bg-border" />
+                  </div>
+                )}
+                {editingSubId === sub.id ? (
+                <div className="flex flex-wrap items-center gap-2 py-1.5 px-2 rounded-lg bg-primary/5">
                   <Input
                     value={editSubTitle}
                     onChange={e => setEditSubTitle(e.target.value)}
@@ -226,17 +239,7 @@ const SortableTaskItem = ({
                       type="date"
                       value={editSubDue}
                       onChange={e => setEditSubDue(e.target.value)}
-                      title="תאריך יעד"
-                      className="h-8 text-xs w-[8rem] bg-background border-0 px-1"
-                    />
-                  </label>
-                  <label className="inline-flex items-center gap-1 text-xs text-muted-foreground shrink-0">
-                    <CalendarDays className="w-3 h-3" />
-                    <Input
-                      type="date"
-                      value={editSubStart}
-                      onChange={e => setEditSubStart(e.target.value)}
-                      title="תאריך התחלה"
+                      title="תאריך ביצוע"
                       className="h-8 text-xs w-[8rem] bg-background border-0 px-1"
                     />
                   </label>
@@ -278,26 +281,12 @@ const SortableTaskItem = ({
                       }`}
                     >
                       <CalendarCheck className="w-3 h-3" />
-                      {sub.dueDate ? formatDate(sub.dueDate) : 'תאריך יעד'}
+                      {sub.dueDate ? formatDate(sub.dueDate) : 'תאריך ביצוע'}
                       {sub.dueDate && !sub.completed && isOverdue(sub.dueDate) && ' (באיחור)'}
                       <input
                         type="date"
                         value={sub.dueDate || ''}
-                        onChange={e => onUpdateSubtask?.(sub.id, { dueDate: e.target.value || null })}
-                        className="w-0 h-0 opacity-0 absolute"
-                        onClick={e => { try { (e.currentTarget as HTMLInputElement).showPicker?.(); } catch {} }}
-                      />
-                    </label>
-                    <label
-                      className="inline-flex items-center gap-1 text-xs rounded-md px-1.5 py-0.5 cursor-pointer bg-secondary text-muted-foreground"
-                      title="תאריך התחלה"
-                    >
-                      <CalendarDays className="w-3 h-3" />
-                      {sub.startDate ? formatDate(sub.startDate) : 'התחלה'}
-                      <input
-                        type="date"
-                        value={sub.startDate || ''}
-                        onChange={e => onUpdateSubtask?.(sub.id, { startDate: e.target.value || null })}
+                        onChange={e => onUpdateSubtask?.(sub.id, { dueDate: e.target.value || null, startDate: null })}
                         className="w-0 h-0 opacity-0 absolute"
                         onClick={e => { try { (e.currentTarget as HTMLInputElement).showPicker?.(); } catch {} }}
                       />
@@ -310,7 +299,10 @@ const SortableTaskItem = ({
                     <Trash2 className="w-3.5 h-3.5 text-muted-foreground hover:text-destructive" />
                   </button>
                 </div>
-              ))}
+              )}
+              </Fragment>
+              );
+              })}
 
               <div className="flex items-center gap-2 mt-2">
                 <Input
@@ -324,14 +316,7 @@ const SortableTaskItem = ({
                   type="date"
                   value={newSubtaskDate}
                   onChange={e => onNewSubtaskDateChange(e.target.value)}
-                  title="תאריך יעד לסעיף"
-                  className="h-9 text-sm w-[8rem] shrink-0 bg-secondary/50 border-0"
-                />
-                <Input
-                  type="date"
-                  value={newSubtaskStartDate}
-                  onChange={e => onNewSubtaskStartDateChange(e.target.value)}
-                  title="תאריך התחלה לסעיף"
+                  title="תאריך ביצוע לסעיף"
                   className="h-9 text-sm w-[8rem] shrink-0 bg-secondary/50 border-0"
                 />
                 <Button size="sm" variant="ghost" className="h-9 px-3" onClick={onAddSubtask}>
