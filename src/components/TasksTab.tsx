@@ -428,7 +428,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     const text = newSubtaskText[taskId]?.trim();
     if (!text || !onAddSubtask) return;
     const task = tasks.find(t => t.id === taskId);
-    onAddSubtask(taskId, text, (task?.subtasks?.length || 0), newSubtaskDate[taskId] || undefined, newSubtaskStartDate[taskId] || undefined);
+    onAddSubtask(taskId, text, (task?.subtasks?.length || 0), newSubtaskDate[taskId] || undefined);
     setNewSubtaskText(prev => ({ ...prev, [taskId]: '' }));
     setNewSubtaskDate(prev => ({ ...prev, [taskId]: '' }));
     setNewSubtaskStartDate(prev => ({ ...prev, [taskId]: '' }));
