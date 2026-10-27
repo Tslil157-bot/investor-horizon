@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, CheckCircle2, Circle } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Circle, ChevronRight, ChevronLeft } from 'lucide-react';
 import { CrmTask } from '@/types/investor';
 
 interface Props {
@@ -14,7 +14,13 @@ const thisMonthKey = () => new Date().toISOString().slice(0, 7);
 
 const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask }: Props) => {
   // Re-check the month periodically so the panel switches automatically when a new month starts.
-  const [month, setMonth] = useState(thisMonthKey());
+  const [baseMonth, setMonth] = useState(thisMonthKey());
+  const [offset, setOffset] = useState(0);
+  const month = useMemo(() => {
+    const [y, m] = baseMonth.split('-').map(Number);
+    const d = new Date(y, m - 1 + offset, 1);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }, [baseMonth, offset]);
   useEffect(() => {
     const t = setInterval(() => setMonth(thisMonthKey()), 60_000);
     return () => clearInterval(t);
@@ -41,14 +47,25 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask }: Props) => {
   return (
     <div className="mb-6 rounded-xl border-2 border-primary/30 bg-primary/5 p-4">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="font-bold text-primary flex items-center gap-2">
-          <CalendarDays className="w-5 h-5" />
-          החודש: {label}
-        </h3>
+        <div className="flex items-center gap-1">
+          <button onClick={() => setOffset(o => o - 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש קודם">
+            <ChevronRight className="w-5 h-5 text-primary" />
+          </button>
+          <h3 className="font-bold text-primary flex items-center gap-2">
+            <CalendarDays className="w-5 h-5" />
+            {offset === 0 ? 'החודש: ' : ''}{label}
+          </h3>
+          <button onClick={() => setOffset(o => o + 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש הבא">
+            <ChevronLeft className="w-5 h-5 text-primary" />
+          </button>
+          {offset !== 0 && (
+            <button onClick={() => setOffset(0)} className="text-xs text-primary underline mr-1">חזרה להחודש</button>
+          )}
+        </div>
         <span className="text-xs text-muted-foreground">{done}/{items.length} הושלמו</span>
       </div>
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">אין משימות או סעיפים עם תאריך ביצוע החודש</p>
+        <p className="text-sm text-muted-foreground">אין משימות או סעיפים עם תאריך ביצוע בחודש זה</p>
       ) : (
         <ul className="space-y-1.5">
           {items.map(i => (
