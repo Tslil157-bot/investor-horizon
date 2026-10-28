@@ -467,7 +467,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
             onAddTask({ title: t, description: '', priority: 'medium', completed: false, docLinks: [], sortOrder: activeTasks.length });
             setQuickTitle('');
           }}
-          className="max-w-3xl mx-auto mb-6 flex items-center gap-2 rounded-2xl border-2 border-primary/30 bg-card p-2 shadow-sm focus-within:border-primary focus-within:shadow-md transition-all"
+          className="max-w-3xl mx-auto mb-6 flex items-center gap-2 rounded-2xl border-2 border-primary/25 bg-card p-2 shadow-card focus-within:border-primary focus-within:shadow-glow transition-all"
         >
           <span className="text-2xl px-2">✨</span>
           <input
@@ -476,7 +476,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
             placeholder="מה המשימה הבאה? כתבי ולחצי Enter"
             className="flex-1 min-w-0 bg-transparent h-12 text-base sm:text-lg outline-none placeholder:text-muted-foreground"
           />
-          <Button type="submit" disabled={!quickTitle.trim()} className="h-12 rounded-xl px-4 sm:px-6 text-base gap-1">
+          <Button type="submit" disabled={!quickTitle.trim()} className="h-12 rounded-xl px-4 sm:px-6 text-base gap-1 bg-gradient-primary border-0 shadow-glow hover:opacity-90">
             <Plus className="w-5 h-5" /><span className="hidden sm:inline">הוסף</span>
           </Button>
           <Button type="button" variant="outline" onClick={() => { resetForm(); setTitle(quickTitle); setQuickTitle(''); setShowDialog(true); }} className="h-12 rounded-xl px-3 text-sm">
@@ -579,7 +579,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
       </div>
 
       <div className="fixed md:absolute bottom-4 md:bottom-6 left-4 md:left-6 z-30">
-        <Button onClick={openAdd} size="lg" className="h-12 gap-2 shadow-lg text-base px-5 sm:px-6 rounded-xl">
+        <Button onClick={openAdd} size="lg" className="h-12 gap-2 text-base px-5 sm:px-6 rounded-xl bg-gradient-primary border-0 shadow-glow hover:opacity-90 hover:scale-105 transition-transform">
           <Plus className="w-5 h-5" />
           משימה חדשה
         </Button>

@@ -121,7 +121,7 @@ const Index = () => {
       )}
 
       <main className="flex-1 flex flex-col min-w-0">
-        <header className="px-3 md:px-6 py-3 md:py-4 border-b border-border flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
+        <header className="px-3 md:px-6 py-3 md:py-4 border-b border-border bg-card/80 backdrop-blur-md flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4 sticky top-0 z-20">
           <div className="flex items-center gap-2 md:gap-4 flex-1 min-w-0">
             {activeTab === 'investors' && (
               <Sheet>

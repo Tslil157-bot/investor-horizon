@@ -87,7 +87,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask }:
   const done = items.filter(i => i.completed).length;
 
   return (
-    <div className="mb-6 rounded-xl border-2 border-primary/30 bg-primary/5 p-4">
+    <div className="mb-6 rounded-2xl border border-primary/20 bg-gradient-subtle p-4 shadow-card">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-1">
           <button onClick={() => setOffset(o => o - 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש קודם">
