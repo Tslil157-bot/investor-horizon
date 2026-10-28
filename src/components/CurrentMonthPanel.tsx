@@ -1,21 +1,38 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, CheckCircle2, Circle, ChevronRight, ChevronLeft } from 'lucide-react';
-import { CrmTask } from '@/types/investor';
+import { CalendarDays, CheckCircle2, Circle, ChevronRight, ChevronLeft, Pencil, Save, X, Snowflake } from 'lucide-react';
+import { CrmTask, TASK_PRIORITY_LABELS, TaskPriority } from '@/types/investor';
 
 interface Props {
   tasks: CrmTask[];
   onToggleTask: (id: string) => void;
-  onUpdateSubtask?: (id: string, data: { completed?: boolean }) => void;
+  onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean; dueDate?: string | null; startDate?: string | null }) => void;
+  onEditTask?: (id: string, data: Partial<Omit<CrmTask, 'id'>>) => void;
 }
 
-type Item = { key: string; date: string; title: string; parent?: string; completed: boolean; toggle: () => void };
+type Item = {
+  key: string;
+  kind: 'task' | 'subtask';
+  id: string;
+  parentId?: string;
+  date: string;
+  title: string;
+  parent?: string;
+  completed: boolean;
+  priority?: TaskPriority;
+  toggle: () => void;
+  save: (title: string, date: string, priority: TaskPriority) => void;
+};
 
 const thisMonthKey = () => new Date().toISOString().slice(0, 7);
 
-const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask }: Props) => {
+const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask }: Props) => {
   // Re-check the month periodically so the panel switches automatically when a new month starts.
   const [baseMonth, setMonth] = useState(thisMonthKey());
   const [offset, setOffset] = useState(0);
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editDate, setEditDate] = useState('');
+  const [editPriority, setEditPriority] = useState<TaskPriority>('medium');
   const month = useMemo(() => {
     const [y, m] = baseMonth.split('-').map(Number);
     const d = new Date(y, m - 1 + offset, 1);
@@ -30,16 +47,41 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask }: Props) => {
     const list: Item[] = [];
     tasks.forEach(task => {
       if (task.dueDate?.startsWith(month)) {
-        list.push({ key: task.id, date: task.dueDate, title: task.title, completed: task.completed, toggle: () => onToggleTask(task.id) });
+        list.push({
+          key: `task-${task.id}`, kind: 'task', id: task.id, date: task.dueDate, title: task.title,
+          completed: task.completed, priority: task.priority,
+          toggle: () => onToggleTask(task.id),
+          save: (title, date, priority) => onEditTask?.(task.id, { title, dueDate: date || undefined, priority }),
+        });
       }
       task.subtasks?.forEach(s => {
         if (s.dueDate?.startsWith(month)) {
-          list.push({ key: s.id, date: s.dueDate, title: s.title, parent: task.title, completed: s.completed, toggle: () => onUpdateSubtask?.(s.id, { completed: !s.completed }) });
+          list.push({
+            key: `sub-${s.id}`, kind: 'subtask', id: s.id, parentId: task.id, date: s.dueDate, title: s.title, parent: task.title,
+            completed: s.completed, priority: task.priority,
+            toggle: () => onUpdateSubtask?.(s.id, { completed: !s.completed }),
+            save: (title, date) => onUpdateSubtask?.(s.id, { title, dueDate: date || null, startDate: null }),
+          });
         }
       });
     });
     return list.sort((a, b) => (a.completed === b.completed ? a.date.localeCompare(b.date) : a.completed ? 1 : -1));
-  }, [tasks, month, onToggleTask, onUpdateSubtask]);
+  }, [tasks, month, onToggleTask, onUpdateSubtask, onEditTask]);
+
+  const startEdit = (i: Item) => {
+    setEditingKey(i.key);
+    setEditTitle(i.title);
+    setEditDate(i.date);
+    setEditPriority(i.priority || 'medium');
+  };
+
+  const commitEdit = () => {
+    const item = items.find(i => i.key === editingKey);
+    if (item && editTitle.trim()) item.save(editTitle.trim(), editDate, editPriority);
+    setEditingKey(null);
+  };
+
+  const cancelEdit = () => setEditingKey(null);
 
   const label = new Date(month + '-01T00:00:00').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
   const done = items.filter(i => i.completed).length;
@@ -68,15 +110,68 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask }: Props) => {
         <p className="text-sm text-muted-foreground">אין משימות או סעיפים עם תאריך ביצוע בחודש זה</p>
       ) : (
         <ul className="space-y-1.5">
-          {items.map(i => (
-            <li key={i.key} className="flex items-center gap-3 bg-background rounded-lg px-3 py-2">
+          {items.map(i => editingKey === i.key ? (
+            <li key={i.key} className="bg-background rounded-lg px-3 py-3 border border-primary/40">
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  autoFocus
+                  value={editTitle}
+                  onChange={e => setEditTitle(e.target.value)}
+                  onKeyDown={e => { if (e.key === 'Enter') commitEdit(); if (e.key === 'Escape') cancelEdit(); }}
+                  className="flex-1 min-w-0 rounded-md border border-border bg-background px-3 py-2 text-sm"
+                  placeholder="כותרת"
+                />
+                <input
+                  type="date"
+                  value={editDate}
+                  onChange={e => setEditDate(e.target.value)}
+                  className="rounded-md border border-border bg-background px-2 py-2 text-sm sm:w-40"
+                  title="תאריך ביצוע"
+                />
+                {i.kind === 'task' && (
+                  <select
+                    value={editPriority}
+                    onChange={e => setEditPriority(e.target.value as TaskPriority)}
+                    className="rounded-md border border-border bg-background px-2 py-2 text-sm sm:w-32"
+                  >
+                    {(Object.keys(TASK_PRIORITY_LABELS) as TaskPriority[]).map(p => (
+                      <option key={p} value={p}>{TASK_PRIORITY_LABELS[p]}</option>
+                    ))}
+                  </select>
+                )}
+                <div className="flex gap-1.5 justify-end">
+                  <button onClick={commitEdit} className="p-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90" title="שמור">
+                    <Save className="w-4 h-4" />
+                  </button>
+                  <button onClick={cancelEdit} className="p-2 rounded-md border border-border hover:bg-muted" title="בטל">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </li>
+          ) : (
+            <li key={i.key} className="flex items-center gap-3 bg-background rounded-lg px-3 py-2 group">
               <button onClick={i.toggle} className="shrink-0">
                 {i.completed ? <CheckCircle2 className="w-5 h-5 text-emerald-500" /> : <Circle className="w-5 h-5 text-muted-foreground" />}
               </button>
               <div className="flex-1 min-w-0">
                 <p className={`text-sm break-words ${i.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>{i.title}</p>
-                {i.parent && <p className="text-xs text-muted-foreground truncate">סעיף של: {i.parent}</p>}
+                <div className="flex items-center gap-2 flex-wrap">
+                  {i.parent && <p className="text-xs text-muted-foreground truncate">סעיף של: {i.parent}</p>}
+                  {i.priority === 'frozen' && (
+                    <span className="text-xs inline-flex items-center gap-1 text-slate-500">
+                      <Snowflake className="w-3 h-3" />{TASK_PRIORITY_LABELS.frozen}
+                    </span>
+                  )}
+                </div>
               </div>
+              <button
+                onClick={() => startEdit(i)}
+                className="shrink-0 p-1.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary"
+                title="עריכה"
+              >
+                <Pencil className="w-4 h-4" />
+              </button>
               <span className="text-xs text-muted-foreground shrink-0">
                 {new Date(i.date + 'T00:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'short' })}
               </span>

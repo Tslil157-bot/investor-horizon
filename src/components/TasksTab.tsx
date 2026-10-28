@@ -466,7 +466,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
           </div>
         ) : (
           <div className="max-w-3xl mx-auto space-y-2">
-            <CurrentMonthPanel tasks={tasks} onToggleTask={onToggleTask} onUpdateSubtask={onUpdateSubtask} />
+            <CurrentMonthPanel tasks={tasks} onToggleTask={onToggleTask} onUpdateSubtask={onUpdateSubtask} onEditTask={onEditTask} />
             {activeTasks.length > 0 && (
               <div className="mb-6">
               <div className="flex items-center justify-between mb-3 px-1 gap-2 flex-wrap">
