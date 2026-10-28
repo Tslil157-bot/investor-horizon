@@ -362,6 +362,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   const [dueDate, setDueDate] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [docLinks, setDocLinks] = useState('');
+  const [quickTitle, setQuickTitle] = useState('');
   const [sortMode, setSortMode] = useState<'manual' | 'date'>('manual');
 
   const sensors = useSensors(
@@ -458,6 +459,30 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   return (
     <div className="flex flex-col h-full relative">
       <div className="flex-1 overflow-y-auto p-3 sm:p-6 pb-24">
+        <form
+          onSubmit={e => {
+            e.preventDefault();
+            const t = quickTitle.trim();
+            if (!t) return;
+            onAddTask({ title: t, description: '', priority: 'medium', completed: false, docLinks: [], sortOrder: activeTasks.length });
+            setQuickTitle('');
+          }}
+          className="max-w-3xl mx-auto mb-6 flex items-center gap-2 rounded-2xl border-2 border-primary/30 bg-card p-2 shadow-sm focus-within:border-primary focus-within:shadow-md transition-all"
+        >
+          <span className="text-2xl px-2">✨</span>
+          <input
+            value={quickTitle}
+            onChange={e => setQuickTitle(e.target.value)}
+            placeholder="מה המשימה הבאה? כתבי ולחצי Enter"
+            className="flex-1 min-w-0 bg-transparent h-12 text-base sm:text-lg outline-none placeholder:text-muted-foreground"
+          />
+          <Button type="submit" disabled={!quickTitle.trim()} className="h-12 rounded-xl px-4 sm:px-6 text-base gap-1">
+            <Plus className="w-5 h-5" /><span className="hidden sm:inline">הוסף</span>
+          </Button>
+          <Button type="button" variant="outline" onClick={() => { resetForm(); setTitle(quickTitle); setQuickTitle(''); setShowDialog(true); }} className="h-12 rounded-xl px-3 text-sm">
+            עוד פרטים
+          </Button>
+        </form>
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-muted-foreground">
             <Clock className="w-14 h-14 mb-4 opacity-30" />
@@ -561,50 +586,78 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
       </div>
 
       <Dialog open={showDialog} onOpenChange={(open) => { setShowDialog(open); if (!open) resetForm(); }}>
-        <DialogContent className="sm:max-w-lg" dir="rtl">
+        <DialogContent className="sm:max-w-2xl max-h-[92vh] overflow-y-auto p-5 sm:p-8 rounded-2xl" dir="rtl">
           <DialogHeader>
-            <DialogTitle className="text-xl">{editingTask ? 'עריכת משימה' : 'משימה חדשה'}</DialogTitle>
+            <DialogTitle className="text-2xl sm:text-3xl font-bold flex items-center gap-2">
+              {editingTask ? '✏️ עריכת משימה' : '✨ משימה חדשה'}
+            </DialogTitle>
           </DialogHeader>
-          <div className="space-y-5">
+          <div className="space-y-6 mt-2">
             <div>
-              <Label className="text-sm font-medium">כותרת *</Label>
-              <Input value={title} onChange={e => setTitle(e.target.value)} placeholder="למשל: לשלוח deck מעודכן" className="mt-1.5 h-11 text-base" />
+              <Label className="text-base font-semibold">מה צריך לעשות?</Label>
+              <Input
+                autoFocus value={title} onChange={e => setTitle(e.target.value)}
+                onKeyDown={e => { if (e.key === 'Enter' && title.trim()) handleSubmit(); }}
+                placeholder="למשל: לשלוח deck מעודכן"
+                className="mt-2 h-14 text-lg rounded-xl"
+              />
             </div>
+
             <div>
-              <Label className="text-sm font-medium">תיאור</Label>
-              <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="פירוט נוסף..." className="mt-1.5 min-h-[80px] text-sm" />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div>
-                <Label className="text-sm font-medium">📅 תאריך ביצוע</Label>
-                <Input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="mt-1.5 h-11" />
+              <Label className="text-base font-semibold">📅 מתי?</Label>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {[
+                  { label: 'היום', days: 0 },
+                  { label: 'מחר', days: 1 },
+                  { label: 'בעוד שבוע', days: 7 },
+                  { label: 'בעוד חודש', days: 30 },
+                ].map(opt => {
+                  const d = new Date(); d.setDate(d.getDate() + opt.days);
+                  const v = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                  const active = dueDate === v;
+                  return (
+                    <button key={opt.label} type="button" onClick={() => setDueDate(active ? '' : v)}
+                      className={`h-11 px-4 rounded-xl border-2 text-sm font-medium transition-all ${active ? 'border-primary bg-primary text-primary-foreground scale-105' : 'border-border hover:border-primary/50 hover:bg-primary/5'}`}>
+                      {opt.label}
+                    </button>
+                  );
+                })}
+                <Input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="h-11 w-auto rounded-xl border-2" />
               </div>
-              <div>
-                <Label className="text-sm font-medium">עדיפות</Label>
-                <Select value={priority} onValueChange={v => setPriority(v as TaskPriority)}>
-                  <SelectTrigger className="mt-1.5 h-11"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="low">🟢 נמוכה</SelectItem>
-                    <SelectItem value="medium">🔵 בינונית</SelectItem>
-                    <SelectItem value="high">🟠 גבוהה</SelectItem>
-                    <SelectItem value="urgent">🔴 דחופה</SelectItem>
-                    <SelectItem value="frozen">❄️ מוקפא</SelectItem>
-                  </SelectContent>
-                </Select>
+            </div>
+
+            <div>
+              <Label className="text-base font-semibold">עד כמה זה חשוב?</Label>
+              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 mt-2">
+                {([
+                  ['urgent', '🔴', 'דחופה'], ['high', '🟠', 'גבוהה'], ['medium', '🔵', 'בינונית'],
+                  ['low', '🟢', 'נמוכה'], ['frozen', '❄️', 'מוקפא'],
+                ] as [TaskPriority, string, string][]).map(([p, emoji, label]) => (
+                  <button key={p} type="button" onClick={() => setPriority(p)}
+                    className={`flex flex-col items-center justify-center gap-1 h-20 rounded-xl border-2 transition-all ${priority === p ? 'border-primary bg-primary/10 scale-105 shadow-md' : 'border-border hover:border-primary/40 hover:bg-muted'}`}>
+                    <span className="text-2xl">{emoji}</span>
+                    <span className="text-sm font-medium">{label}</span>
+                  </button>
+                ))}
               </div>
             </div>
+
             <div>
-              <Label className="text-sm font-medium">🔗 קישורים למסמכים (שורה לכל קישור)</Label>
+              <Label className="text-base font-semibold">📝 פרטים נוספים</Label>
+              <Textarea value={description} onChange={e => setDescription(e.target.value)} placeholder="פירוט נוסף (לא חובה)..." className="mt-2 min-h-[90px] text-base rounded-xl" />
+            </div>
+            <div>
+              <Label className="text-base font-semibold">🔗 קישורים למסמכים</Label>
               <Textarea
                 value={docLinks} onChange={e => setDocLinks(e.target.value)}
                 placeholder={"https://docs.google.com/...\nhttps://drive.google.com/..."}
-                className="mt-1.5 min-h-[70px] text-sm font-mono" dir="ltr"
+                className="mt-2 min-h-[70px] text-sm font-mono rounded-xl" dir="ltr"
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button onClick={handleSubmit} disabled={!title.trim()} className="w-full h-11 text-base">
-              {editingTask ? 'שמירה' : 'הוספה'}
+          <DialogFooter className="mt-4">
+            <Button onClick={handleSubmit} disabled={!title.trim()} className="w-full h-14 text-lg rounded-xl gap-2">
+              {editingTask ? 'שמירה' : <><Plus className="w-5 h-5" /> הוספת משימה</>}
             </Button>
           </DialogFooter>
         </DialogContent>
