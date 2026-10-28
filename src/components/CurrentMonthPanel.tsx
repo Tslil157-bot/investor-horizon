@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, CheckCircle2, Circle, ChevronRight, ChevronLeft, Pencil, Save, X, Snowflake } from 'lucide-react';
-import { CrmTask, TASK_PRIORITY_LABELS, TASK_PRIORITY_COLORS, TaskPriority } from '@/types/investor';
+import { CrmTask, TASK_PRIORITY_LABELS, TaskPriority } from '@/types/investor';
 
 interface Props {
   tasks: CrmTask[];
