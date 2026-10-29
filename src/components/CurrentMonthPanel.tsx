@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, CheckCircle2, Circle, ChevronRight, ChevronLeft, Pencil, Save, X, Snowflake } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Circle, ChevronRight, ChevronLeft, Pencil, Save, X, Snowflake, Trash2 } from 'lucide-react';
 import { CrmTask, TASK_PRIORITY_LABELS, TaskPriority } from '@/types/investor';
 
 interface Props {
@@ -7,6 +7,8 @@ interface Props {
   onToggleTask: (id: string) => void;
   onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean; dueDate?: string | null; startDate?: string | null }) => void;
   onEditTask?: (id: string, data: Partial<Omit<CrmTask, 'id'>>) => void;
+  onDeleteTask?: (id: string) => void;
+  onDeleteSubtask?: (id: string) => void;
 }
 
 type Item = {
