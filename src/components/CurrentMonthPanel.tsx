@@ -23,11 +23,12 @@ type Item = {
   priority?: TaskPriority;
   toggle: () => void;
   save: (title: string, date: string, priority: TaskPriority) => void;
+  del: () => void;
 };
 
 const thisMonthKey = () => new Date().toISOString().slice(0, 7);
 
-const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask }: Props) => {
+const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, onDeleteTask, onDeleteSubtask }: Props) => {
   // Re-check the month periodically so the panel switches automatically when a new month starts.
   const [baseMonth, setMonth] = useState(thisMonthKey());
   const [offset, setOffset] = useState(0);
