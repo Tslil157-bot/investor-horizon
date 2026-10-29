@@ -55,6 +55,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
           completed: task.completed, priority: task.priority,
           toggle: () => onToggleTask(task.id),
           save: (title, date, priority) => onEditTask?.(task.id, { title, dueDate: date || undefined, priority }),
+          del: () => onDeleteTask?.(task.id),
         });
       }
       task.subtasks?.forEach(s => {
@@ -64,6 +65,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
             completed: s.completed, priority: task.priority,
             toggle: () => onUpdateSubtask?.(s.id, { completed: !s.completed }),
             save: (title, date) => onUpdateSubtask?.(s.id, { title, dueDate: date || null, startDate: null }),
+            del: () => onDeleteSubtask?.(s.id),
           });
         }
       });
