@@ -109,7 +109,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
             <button onClick={() => setOffset(0)} className="text-xs text-primary underline mr-1">חזרה להחודש</button>
           )}
         </div>
-        <span className="text-xs text-muted-foreground">{done}/{items.length} הושלמו</span>
+        <span className="text-xs font-medium text-primary bg-primary/10 rounded-full px-2.5 py-1">{done}/{items.length} הושלמו</span>
       </div>
       {items.length === 0 ? (
         <p className="text-sm text-muted-foreground">אין משימות או סעיפים עם תאריך ביצוע בחודש זה</p>
@@ -155,7 +155,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
               </div>
             </li>
           ) : (
-            <li key={i.key} className="flex items-center gap-3 bg-background rounded-lg px-3 py-2 group">
+            <li key={i.key} className="flex items-center gap-3 bg-card rounded-xl px-3 py-2.5 group shadow-card hover:shadow-card-hover transition-shadow">
               <button onClick={i.toggle} className="shrink-0">
                 {i.completed ? <CheckCircle2 className="w-5 h-5 text-emerald-500" /> : <Circle className="w-5 h-5 text-muted-foreground" />}
               </button>
@@ -176,6 +176,13 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
                 title="עריכה"
               >
                 <Pencil className="w-4 h-4" />
+              </button>
+              <button
+                onClick={() => { if (window.confirm(`למחוק את "${i.title}"?`)) i.del(); }}
+                className="shrink-0 p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+                title="מחיקה"
+              >
+                <Trash2 className="w-4 h-4" />
               </button>
               <span className="text-xs text-muted-foreground shrink-0">
                 {new Date(i.date + 'T00:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'short' })}
