@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, CheckCircle2, Circle, ChevronRight, ChevronLeft, Pencil, Save, X, Snowflake, Trash2 } from 'lucide-react';
 import { CrmTask, TASK_PRIORITY_LABELS, TaskPriority } from '@/types/investor';
+import { Button } from '@/components/ui/button';
 
 interface Props {
   tasks: CrmTask[];
@@ -49,7 +50,8 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
   const items = useMemo(() => {
     const list: Item[] = [];
     tasks.forEach(task => {
-      if (task.dueDate?.startsWith(month)) {
+      // Tasks with sections are projects; only their sections belong in the month list.
+      if (!task.subtasks?.length && task.dueDate?.startsWith(month)) {
         list.push({
           key: `task-${task.id}`, kind: 'task', id: task.id, date: task.dueDate, title: task.title,
           completed: task.completed, priority: task.priority,
@@ -71,7 +73,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
       });
     });
     return list.sort((a, b) => (a.completed === b.completed ? a.date.localeCompare(b.date) : a.completed ? 1 : -1));
-  }, [tasks, month, onToggleTask, onUpdateSubtask, onEditTask]);
+  }, [tasks, month, onToggleTask, onUpdateSubtask, onEditTask, onDeleteTask, onDeleteSubtask]);
 
   const startEdit = (i: Item) => {
     setEditingKey(i.key);
@@ -177,13 +179,24 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
               >
                 <Pencil className="w-4 h-4" />
               </button>
-              <button
-                onClick={() => { if (window.confirm(`למחוק את "${i.title}"?`)) i.del(); }}
-                className="shrink-0 p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
-                title="מחיקה"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              {(i.kind === 'subtask' ? onDeleteSubtask : onDeleteTask) && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => {
+                    if (i.kind === 'task' && tasks.find(task => task.id === i.id)?.subtasks?.length) return;
+                    const message = i.kind === 'subtask'
+                      ? `למחוק את הסעיף "${i.title}" בלבד? הפרויקט ושאר הסעיפים לא יימחקו.`
+                      : `למחוק את המשימה "${i.title}"?`;
+                    if (window.confirm(message)) i.del();
+                  }}
+                  className="shrink-0 h-8 w-8 hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+                  title={i.kind === 'subtask' ? 'מחיקת סעיף בלבד' : 'מחיקת משימה'}
+                  aria-label={i.kind === 'subtask' ? 'מחיקת סעיף בלבד' : 'מחיקת משימה'}
+                >
+                  <Trash2 className="w-4 h-4" />
+                </Button>
+              )}
               <span className="text-xs text-muted-foreground shrink-0">
                 {new Date(i.date + 'T00:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'short' })}
               </span>
