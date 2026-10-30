@@ -379,9 +379,12 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
   );
 
-  const filtered = search.trim()
-    ? tasks.filter(t => t.title.toLowerCase().includes(search.trim().toLowerCase()) || t.description.toLowerCase().includes(search.trim().toLowerCase()))
-    : tasks;
+  const filtered = tasks.filter(t => {
+    if (categoryFilter && t.category !== categoryFilter) return false;
+    if (!search.trim()) return true;
+    const q = search.trim().toLowerCase();
+    return t.title.toLowerCase().includes(q) || t.description.toLowerCase().includes(q);
+  });
 
   const activeTasks = [...filtered].filter(t => !t.completed).sort((a, b) => {
     if (sortMode === 'date') {
@@ -396,7 +399,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   const completedTasks = filtered.filter(t => t.completed);
 
   const resetForm = () => {
-    setTitle(''); setDescription(''); setDueDate(''); setPriority('medium'); setDocLinks(''); setEditingTask(null);
+    setTitle(''); setDescription(''); setDueDate(''); setCategory(''); setPriority('medium'); setDocLinks(''); setEditingTask(null);
   };
 
   const openAdd = () => { resetForm(); setShowDialog(true); };
@@ -406,6 +409,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     setTitle(task.title);
     setDescription(task.description);
     setDueDate(task.dueDate || '');
+    setCategory(task.category || '');
     setPriority(task.priority);
     setDocLinks(task.docLinks.map(l => l.url).join('\n'));
     setShowDialog(true);
@@ -419,13 +423,14 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     const data = {
       title: title.trim(), description: description.trim(),
       dueDate: dueDate || undefined,
+      category: category.trim() || undefined,
       priority, completed: editingTask?.completed ?? false, docLinks: links,
       sortOrder: editingTask?.sortOrder ?? activeTasks.length,
     };
     if (editingTask) onEditTask(editingTask.id, data);
     else onAddTask(data);
     resetForm(); setShowDialog(false);
-  }, [title, description, dueDate, priority, docLinks, onAddTask, onEditTask, editingTask, activeTasks.length]);
+  }, [title, description, dueDate, category, priority, docLinks, onAddTask, onEditTask, editingTask, activeTasks.length]);
 
   const toggleExpand = (taskId: string) => {
     setExpandedTasks(prev => {
