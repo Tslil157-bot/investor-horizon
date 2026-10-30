@@ -15,6 +15,13 @@
       "when": 1791720567438,
       "tag": "0001_add_subtask_start_date",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1793324296712,
+      "tag": "0002_add_task_category",
+      "breakpoints": true
     }
   ]
 }
