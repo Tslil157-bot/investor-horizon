@@ -498,6 +498,26 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
             עוד פרטים
           </Button>
         </form>
+        {allCategories.length > 0 && (
+          <div className="max-w-3xl mx-auto mb-4 flex items-center gap-1.5 flex-wrap">
+            <button
+              onClick={() => setCategoryFilter(null)}
+              className={`text-xs sm:text-sm px-3 py-1.5 rounded-full border transition-all ${categoryFilter === null ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'border-border bg-card hover:border-primary/50'}`}
+            >
+              הכל
+            </button>
+            {allCategories.map(c => (
+              <button
+                key={c}
+                onClick={() => setCategoryFilter(categoryFilter === c ? null : c)}
+                className={`flex items-center gap-1 text-xs sm:text-sm px-3 py-1.5 rounded-full border transition-all ${categoryFilter === c ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'border-border bg-card hover:border-primary/50'}`}
+              >
+                <Tag className="w-3 h-3" />
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-muted-foreground">
             <Clock className="w-14 h-14 mb-4 opacity-30" />
@@ -639,6 +659,29 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                 })}
                 <Input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="h-11 w-auto rounded-xl border-2" />
               </div>
+            </div>
+
+            <div>
+              <Label className="text-base font-semibold">🏷️ קטגוריה</Label>
+              <Input
+                value={category} onChange={e => setCategory(e.target.value)}
+                placeholder="למשל: משקיעים, פיתוח, שיווק..."
+                list="task-categories"
+                className="mt-2 h-12 text-base rounded-xl"
+              />
+              <datalist id="task-categories">
+                {allCategories.map(c => <option key={c} value={c} />)}
+              </datalist>
+              {allCategories.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {allCategories.map(c => (
+                    <button key={c} type="button" onClick={() => setCategory(category === c ? '' : c)}
+                      className={`text-xs px-2.5 py-1 rounded-full border transition-all ${category === c ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-secondary/50 hover:border-primary/50'}`}>
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div>
