@@ -126,6 +126,7 @@ export interface CrmTask {
   title: string;
   description: string;
   dueDate?: string;
+  category?: string;
   priority: TaskPriority;
   completed: boolean;
   docLinks: DocLink[];

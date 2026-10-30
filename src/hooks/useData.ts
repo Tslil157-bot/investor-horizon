@@ -201,6 +201,7 @@ export const useTasks = () => {
         title: row.title,
         description: row.description,
         dueDate: (row as any).due_date || undefined,
+        category: (row as any).category || undefined,
         priority: row.priority as TaskPriority,
         completed: row.completed,
         docLinks: (row.doc_links as unknown as DocLink[]) || [],
@@ -222,6 +223,7 @@ export const useAddTask = () => {
         title: data.title,
         description: data.description,
         due_date: data.dueDate || null,
+        category: data.category || null,
         priority: data.priority,
         completed: data.completed,
         doc_links: data.docLinks as any,
@@ -241,6 +243,7 @@ export const useUpdateTask = () => {
       if (data.title !== undefined) update.title = data.title;
       if (data.description !== undefined) update.description = data.description;
       if (data.dueDate !== undefined) update.due_date = data.dueDate || null;
+      if (data.category !== undefined) update.category = data.category || null;
       if (data.priority !== undefined) update.priority = data.priority;
       if (data.completed !== undefined) update.completed = data.completed;
       if (data.docLinks !== undefined) update.doc_links = data.docLinks;
