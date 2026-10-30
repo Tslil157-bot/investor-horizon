@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, GripVertical, CalendarDays, X } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, GripVertical, CalendarDays, X, Tag } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
@@ -146,6 +146,12 @@ const SortableTaskItem = ({
               {task.priority === 'urgent' ? '🔴' : task.priority === 'high' ? '🟠' : task.priority === 'medium' ? '🔵' : task.priority === 'frozen' ? '❄️' : '🟢'}{' '}
               {TASK_PRIORITY_LABELS[task.priority]}
             </Badge>
+            {task.category && (
+              <Badge className="text-xs sm:text-sm px-2 sm:px-3 py-0.5 sm:py-1 border-0 font-medium bg-violet-50 text-violet-700">
+                <Tag className="w-3 h-3 ml-1" />
+                {task.category}
+              </Badge>
+            )}
           </div>
 
           {task.description && (
@@ -360,18 +366,25 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [category, setCategory] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [docLinks, setDocLinks] = useState('');
   const [quickTitle, setQuickTitle] = useState('');
   const [sortMode, setSortMode] = useState<'manual' | 'date'>('manual');
 
+  const allCategories = [...new Set(tasks.map(t => t.category).filter((c): c is string => !!c))].sort();
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
   );
 
-  const filtered = search.trim()
-    ? tasks.filter(t => t.title.toLowerCase().includes(search.trim().toLowerCase()) || t.description.toLowerCase().includes(search.trim().toLowerCase()))
-    : tasks;
+  const filtered = tasks.filter(t => {
+    if (categoryFilter && t.category !== categoryFilter) return false;
+    if (!search.trim()) return true;
+    const q = search.trim().toLowerCase();
+    return t.title.toLowerCase().includes(q) || t.description.toLowerCase().includes(q);
+  });
 
   const activeTasks = [...filtered].filter(t => !t.completed).sort((a, b) => {
     if (sortMode === 'date') {
@@ -386,7 +399,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   const completedTasks = filtered.filter(t => t.completed);
 
   const resetForm = () => {
-    setTitle(''); setDescription(''); setDueDate(''); setPriority('medium'); setDocLinks(''); setEditingTask(null);
+    setTitle(''); setDescription(''); setDueDate(''); setCategory(''); setPriority('medium'); setDocLinks(''); setEditingTask(null);
   };
 
   const openAdd = () => { resetForm(); setShowDialog(true); };
@@ -396,6 +409,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     setTitle(task.title);
     setDescription(task.description);
     setDueDate(task.dueDate || '');
+    setCategory(task.category || '');
     setPriority(task.priority);
     setDocLinks(task.docLinks.map(l => l.url).join('\n'));
     setShowDialog(true);
@@ -409,13 +423,14 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
     const data = {
       title: title.trim(), description: description.trim(),
       dueDate: dueDate || undefined,
+      category: category.trim() || undefined,
       priority, completed: editingTask?.completed ?? false, docLinks: links,
       sortOrder: editingTask?.sortOrder ?? activeTasks.length,
     };
     if (editingTask) onEditTask(editingTask.id, data);
     else onAddTask(data);
     resetForm(); setShowDialog(false);
-  }, [title, description, dueDate, priority, docLinks, onAddTask, onEditTask, editingTask, activeTasks.length]);
+  }, [title, description, dueDate, category, priority, docLinks, onAddTask, onEditTask, editingTask, activeTasks.length]);
 
   const toggleExpand = (taskId: string) => {
     setExpandedTasks(prev => {
@@ -483,6 +498,26 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
             עוד פרטים
           </Button>
         </form>
+        {allCategories.length > 0 && (
+          <div className="max-w-3xl mx-auto mb-4 flex items-center gap-1.5 flex-wrap">
+            <button
+              onClick={() => setCategoryFilter(null)}
+              className={`text-xs sm:text-sm px-3 py-1.5 rounded-full border transition-all ${categoryFilter === null ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'border-border bg-card hover:border-primary/50'}`}
+            >
+              הכל
+            </button>
+            {allCategories.map(c => (
+              <button
+                key={c}
+                onClick={() => setCategoryFilter(categoryFilter === c ? null : c)}
+                className={`flex items-center gap-1 text-xs sm:text-sm px-3 py-1.5 rounded-full border transition-all ${categoryFilter === c ? 'border-primary bg-primary text-primary-foreground shadow-sm' : 'border-border bg-card hover:border-primary/50'}`}
+              >
+                <Tag className="w-3 h-3" />
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24 text-muted-foreground">
             <Clock className="w-14 h-14 mb-4 opacity-30" />
@@ -624,6 +659,29 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                 })}
                 <Input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="h-11 w-auto rounded-xl border-2" />
               </div>
+            </div>
+
+            <div>
+              <Label className="text-base font-semibold">🏷️ קטגוריה</Label>
+              <Input
+                value={category} onChange={e => setCategory(e.target.value)}
+                placeholder="למשל: משקיעים, פיתוח, שיווק..."
+                list="task-categories"
+                className="mt-2 h-12 text-base rounded-xl"
+              />
+              <datalist id="task-categories">
+                {allCategories.map(c => <option key={c} value={c} />)}
+              </datalist>
+              {allCategories.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {allCategories.map(c => (
+                    <button key={c} type="button" onClick={() => setCategory(category === c ? '' : c)}
+                      className={`text-xs px-2.5 py-1 rounded-full border transition-all ${category === c ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-secondary/50 hover:border-primary/50'}`}>
+                      {c}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div>
