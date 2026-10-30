@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, GripVertical, CalendarDays, X } from 'lucide-react';
+import { Plus, Trash2, ExternalLink, CheckCircle2, Circle, Clock, Pencil, ChevronDown, ChevronLeft, ListChecks, CalendarCheck, GripVertical, CalendarDays, X, Tag } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
@@ -146,6 +146,12 @@ const SortableTaskItem = ({
               {task.priority === 'urgent' ? '🔴' : task.priority === 'high' ? '🟠' : task.priority === 'medium' ? '🔵' : task.priority === 'frozen' ? '❄️' : '🟢'}{' '}
               {TASK_PRIORITY_LABELS[task.priority]}
             </Badge>
+            {task.category && (
+              <Badge className="text-xs sm:text-sm px-2 sm:px-3 py-0.5 sm:py-1 border-0 font-medium bg-violet-50 text-violet-700">
+                <Tag className="w-3 h-3 ml-1" />
+                {task.category}
+              </Badge>
+            )}
           </div>
 
           {task.description && (
@@ -360,10 +366,14 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [category, setCategory] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [docLinks, setDocLinks] = useState('');
   const [quickTitle, setQuickTitle] = useState('');
   const [sortMode, setSortMode] = useState<'manual' | 'date'>('manual');
+
+  const allCategories = [...new Set(tasks.map(t => t.category).filter((c): c is string => !!c))].sort();
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
