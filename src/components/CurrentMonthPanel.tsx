@@ -82,7 +82,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
       });
     });
     return list.sort((a, b) => (a.completed === b.completed ? a.date.localeCompare(b.date) : a.completed ? 1 : -1));
-  }, [tasks, month, onToggleTask, onUpdateSubtask, onEditTask, onDeleteTask, onDeleteSubtask]);
+  }, [tasks, month, view, onToggleTask, onUpdateSubtask, onEditTask, onDeleteTask, onDeleteSubtask]);
 
   const startEdit = (i: Item) => {
     setEditingKey(i.key);
