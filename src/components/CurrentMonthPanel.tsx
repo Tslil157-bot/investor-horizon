@@ -55,9 +55,12 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
 
   const items = useMemo(() => {
     const list: Item[] = [];
+    const today = todayKey();
+    // In today view, only items dated exactly today; in month view, the whole month.
+    const matches = (date?: string) => (view === 'today' ? date === today : !!date?.startsWith(month));
     tasks.forEach(task => {
       // Tasks with sections are projects; only their sections belong in the month list.
-      if (!task.subtasks?.length && task.dueDate?.startsWith(month)) {
+      if (!task.subtasks?.length && matches(task.dueDate)) {
         list.push({
           key: `task-${task.id}`, kind: 'task', id: task.id, date: task.dueDate, title: task.title,
           completed: task.completed, priority: task.priority,
@@ -67,7 +70,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
         });
       }
       task.subtasks?.forEach(s => {
-        if (s.dueDate?.startsWith(month)) {
+        if (matches(s.dueDate)) {
           list.push({
             key: `sub-${s.id}`, kind: 'subtask', id: s.id, parentId: task.id, date: s.dueDate, title: s.title, parent: task.title,
             completed: s.completed, priority: task.priority,
