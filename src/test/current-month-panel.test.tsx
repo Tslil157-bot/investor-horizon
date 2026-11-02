@@ -77,3 +77,18 @@ describe('today view', () => {
     expect(screen.getByText('משימה אחרת בחודש')).toBeTruthy();
   });
 });
+
+describe('status update from the panel', () => {
+  it('updates a task priority directly from its row', () => {
+    const editTask = vi.fn();
+    const standalone: CrmTask = { ...project, id: 'task-1', title: 'משימה בודדת', subtasks: [], dueDate: date, priority: 'medium' };
+    render(<CurrentMonthPanel tasks={[standalone]} onToggleTask={vi.fn()} onEditTask={editTask} />);
+    fireEvent.change(screen.getByRole('combobox', { name: 'סטטוס המשימה' }), { target: { value: 'high' } });
+    expect(editTask).toHaveBeenCalledExactlyOnceWith('task-1', { priority: 'high' });
+  });
+
+  it('does not show a status selector on section rows', () => {
+    render(<CurrentMonthPanel tasks={[project]} onToggleTask={vi.fn()} />);
+    expect(screen.queryByRole('combobox', { name: 'סטטוס המשימה' })).toBeNull();
+  });
+});

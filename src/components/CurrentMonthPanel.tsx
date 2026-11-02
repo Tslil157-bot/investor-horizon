@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, CheckCircle2, Circle, ChevronRight, ChevronLeft, Pencil, Save, X, Snowflake, Trash2 } from 'lucide-react';
-import { CrmTask, TASK_PRIORITY_LABELS, TaskPriority } from '@/types/investor';
+import { CrmTask, TASK_PRIORITY_LABELS, TASK_PRIORITY_COLORS, TaskPriority } from '@/types/investor';
 import { Button } from '@/components/ui/button';
 
 interface Props {
@@ -22,6 +22,7 @@ type Item = {
   parent?: string;
   completed: boolean;
   priority?: TaskPriority;
+  setPriority?: (p: TaskPriority) => void;
   toggle: () => void;
   save: (title: string, date: string, priority: TaskPriority) => void;
   del: () => void;
@@ -64,6 +65,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
         list.push({
           key: `task-${task.id}`, kind: 'task', id: task.id, date: task.dueDate, title: task.title,
           completed: task.completed, priority: task.priority,
+          setPriority: (p: TaskPriority) => onEditTask?.(task.id, { priority: p }),
           toggle: () => onToggleTask(task.id),
           save: (title, date, priority) => onEditTask?.(task.id, { title, dueDate: date || undefined, priority }),
           del: () => onDeleteTask?.(task.id),
@@ -201,6 +203,19 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
                   )}
                 </div>
               </div>
+              {i.kind === 'task' && i.setPriority && (
+                <select
+                  value={i.priority || 'medium'}
+                  onChange={e => i.setPriority?.(e.target.value as TaskPriority)}
+                  className={`shrink-0 rounded-full border border-transparent px-2 py-1 text-xs font-medium cursor-pointer ${TASK_PRIORITY_COLORS[i.priority || 'medium']}`}
+                  title="סטטוס"
+                  aria-label="סטטוס המשימה"
+                >
+                  {(Object.keys(TASK_PRIORITY_LABELS) as TaskPriority[]).map(p => (
+                    <option key={p} value={p}>{TASK_PRIORITY_LABELS[p]}</option>
+                  ))}
+                </select>
+              )}
               <button
                 onClick={() => startEdit(i)}
                 className="shrink-0 p-1.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary"
