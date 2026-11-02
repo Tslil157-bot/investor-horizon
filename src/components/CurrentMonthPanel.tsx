@@ -99,31 +99,51 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
 
   const cancelEdit = () => setEditingKey(null);
 
-  const label = new Date(month + '-01T00:00:00').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
+  const label = view === 'today'
+    ? new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })
+    : new Date(month + '-01T00:00:00').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
   const done = items.filter(i => i.completed).length;
 
   return (
     <div className="mb-6 rounded-2xl border border-primary/20 bg-gradient-subtle p-4 shadow-card">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-1">
-          <button onClick={() => setOffset(o => o - 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש קודם">
-            <ChevronRight className="w-5 h-5 text-primary" />
-          </button>
+          {view === 'month' && (
+            <button onClick={() => setOffset(o => o - 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש קודם">
+              <ChevronRight className="w-5 h-5 text-primary" />
+            </button>
+          )}
           <h3 className="font-bold text-primary flex items-center gap-2">
             <CalendarDays className="w-5 h-5" />
-            {offset === 0 ? 'החודש: ' : ''}{label}
+            {view === 'today' ? 'היום: ' : offset === 0 ? 'החודש: ' : ''}{label}
           </h3>
-          <button onClick={() => setOffset(o => o + 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש הבא">
-            <ChevronLeft className="w-5 h-5 text-primary" />
-          </button>
-          {offset !== 0 && (
+          {view === 'month' && (
+            <button onClick={() => setOffset(o => o + 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש הבא">
+              <ChevronLeft className="w-5 h-5 text-primary" />
+            </button>
+          )}
+          {view === 'month' && offset !== 0 && (
             <button onClick={() => setOffset(0)} className="text-xs text-primary underline mr-1">חזרה להחודש</button>
           )}
+          <div className="flex rounded-full border border-primary/20 bg-background p-0.5 mr-2 text-xs font-medium" role="group" aria-label="הצגה לפי יום או חודש">
+            <button
+              onClick={() => setView('today')}
+              className={`rounded-full px-3 py-1 transition-colors ${view === 'today' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-primary'}`}
+            >
+              היום
+            </button>
+            <button
+              onClick={() => setView('month')}
+              className={`rounded-full px-3 py-1 transition-colors ${view === 'month' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-primary'}`}
+            >
+              החודש
+            </button>
+          </div>
         </div>
         <span className="text-xs font-medium text-primary bg-primary/10 rounded-full px-2.5 py-1">{done}/{items.length} הושלמו</span>
       </div>
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">אין משימות או סעיפים עם תאריך ביצוע בחודש זה</p>
+        <p className="text-sm text-muted-foreground">{view === 'today' ? 'אין משימות או סעיפים עם תאריך ביצוע היום' : 'אין משימות או סעיפים עם תאריך ביצוע בחודש זה'}</p>
       ) : (
         <ul className="space-y-1.5">
           {items.map(i => editingKey === i.key ? (
