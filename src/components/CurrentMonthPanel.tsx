@@ -29,9 +29,15 @@ type Item = {
 
 const thisMonthKey = () => new Date().toISOString().slice(0, 7);
 
+const todayKey = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, onDeleteTask, onDeleteSubtask }: Props) => {
   // Re-check the month periodically so the panel switches automatically when a new month starts.
   const [baseMonth, setMonth] = useState(thisMonthKey());
+  const [view, setView] = useState<'today' | 'month'>('month');
   const [offset, setOffset] = useState(0);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
@@ -49,9 +55,12 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
 
   const items = useMemo(() => {
     const list: Item[] = [];
+    const today = todayKey();
+    // In today view, only items dated exactly today; in month view, the whole month.
+    const matches = (date?: string) => (view === 'today' ? date === today : !!date?.startsWith(month));
     tasks.forEach(task => {
       // Tasks with sections are projects; only their sections belong in the month list.
-      if (!task.subtasks?.length && task.dueDate?.startsWith(month)) {
+      if (!task.subtasks?.length && matches(task.dueDate)) {
         list.push({
           key: `task-${task.id}`, kind: 'task', id: task.id, date: task.dueDate, title: task.title,
           completed: task.completed, priority: task.priority,
@@ -61,7 +70,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
         });
       }
       task.subtasks?.forEach(s => {
-        if (s.dueDate?.startsWith(month)) {
+        if (matches(s.dueDate)) {
           list.push({
             key: `sub-${s.id}`, kind: 'subtask', id: s.id, parentId: task.id, date: s.dueDate, title: s.title, parent: task.title,
             completed: s.completed, priority: task.priority,
@@ -73,7 +82,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
       });
     });
     return list.sort((a, b) => (a.completed === b.completed ? a.date.localeCompare(b.date) : a.completed ? 1 : -1));
-  }, [tasks, month, onToggleTask, onUpdateSubtask, onEditTask, onDeleteTask, onDeleteSubtask]);
+  }, [tasks, month, view, onToggleTask, onUpdateSubtask, onEditTask, onDeleteTask, onDeleteSubtask]);
 
   const startEdit = (i: Item) => {
     setEditingKey(i.key);
@@ -90,31 +99,51 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
 
   const cancelEdit = () => setEditingKey(null);
 
-  const label = new Date(month + '-01T00:00:00').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
+  const label = view === 'today'
+    ? new Date().toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' })
+    : new Date(month + '-01T00:00:00').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
   const done = items.filter(i => i.completed).length;
 
   return (
     <div className="mb-6 rounded-2xl border border-primary/20 bg-gradient-subtle p-4 shadow-card">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-1">
-          <button onClick={() => setOffset(o => o - 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש קודם">
-            <ChevronRight className="w-5 h-5 text-primary" />
-          </button>
+          {view === 'month' && (
+            <button onClick={() => setOffset(o => o - 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש קודם">
+              <ChevronRight className="w-5 h-5 text-primary" />
+            </button>
+          )}
           <h3 className="font-bold text-primary flex items-center gap-2">
             <CalendarDays className="w-5 h-5" />
-            {offset === 0 ? 'החודש: ' : ''}{label}
+            {view === 'today' ? 'היום: ' : offset === 0 ? 'החודש: ' : ''}{label}
           </h3>
-          <button onClick={() => setOffset(o => o + 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש הבא">
-            <ChevronLeft className="w-5 h-5 text-primary" />
-          </button>
-          {offset !== 0 && (
+          {view === 'month' && (
+            <button onClick={() => setOffset(o => o + 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש הבא">
+              <ChevronLeft className="w-5 h-5 text-primary" />
+            </button>
+          )}
+          {view === 'month' && offset !== 0 && (
             <button onClick={() => setOffset(0)} className="text-xs text-primary underline mr-1">חזרה להחודש</button>
           )}
+          <div className="flex rounded-full border border-primary/20 bg-background p-0.5 mr-2 text-xs font-medium" role="group" aria-label="הצגה לפי יום או חודש">
+            <button
+              onClick={() => setView('today')}
+              className={`rounded-full px-3 py-1 transition-colors ${view === 'today' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-primary'}`}
+            >
+              היום
+            </button>
+            <button
+              onClick={() => setView('month')}
+              className={`rounded-full px-3 py-1 transition-colors ${view === 'month' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-primary'}`}
+            >
+              החודש
+            </button>
+          </div>
         </div>
         <span className="text-xs font-medium text-primary bg-primary/10 rounded-full px-2.5 py-1">{done}/{items.length} הושלמו</span>
       </div>
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">אין משימות או סעיפים עם תאריך ביצוע בחודש זה</p>
+        <p className="text-sm text-muted-foreground">{view === 'today' ? 'אין משימות או סעיפים עם תאריך ביצוע היום' : 'אין משימות או סעיפים עם תאריך ביצוע בחודש זה'}</p>
       ) : (
         <ul className="space-y-1.5">
           {items.map(i => editingKey === i.key ? (

@@ -47,3 +47,33 @@ describe('month list project deletion safety', () => {
     expect(deleteTask).toHaveBeenCalledExactlyOnceWith('project');
   });
 });
+
+describe('today view', () => {
+  it('shows only items dated today when היום is selected', () => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const tasks: CrmTask[] = [
+      { ...project, id: 'today-task', title: 'משימה להיום', subtasks: [], dueDate: today },
+      { ...project, id: 'other-task', title: 'משימה אחרת בחודש', subtasks: [], dueDate: date },
+    ];
+    render(<CurrentMonthPanel tasks={tasks} onToggleTask={vi.fn()} onDeleteTask={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'היום' }));
+    expect(screen.getByText('משימה להיום')).toBeTruthy();
+    expect(screen.queryByText('משימה אחרת בחודש')).toBeNull();
+    expect(screen.getByText('0/1 הושלמו')).toBeTruthy();
+  });
+
+  it('returns to the full month list when החודש is selected', () => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const tasks: CrmTask[] = [
+      { ...project, id: 'today-task', title: 'משימה להיום', subtasks: [], dueDate: today },
+      { ...project, id: 'other-task', title: 'משימה אחרת בחודש', subtasks: [], dueDate: date },
+    ];
+    render(<CurrentMonthPanel tasks={tasks} onToggleTask={vi.fn()} onDeleteTask={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'היום' }));
+    fireEvent.click(screen.getByRole('button', { name: 'החודש' }));
+    expect(screen.getByText('משימה להיום')).toBeTruthy();
+    expect(screen.getByText('משימה אחרת בחודש')).toBeTruthy();
+  });
+});
