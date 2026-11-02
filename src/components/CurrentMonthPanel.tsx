@@ -203,6 +203,19 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
                   )}
                 </div>
               </div>
+              {i.kind === 'task' && i.setPriority && (
+                <select
+                  value={i.priority || 'medium'}
+                  onChange={e => i.setPriority?.(e.target.value as TaskPriority)}
+                  className={`shrink-0 rounded-full border border-transparent px-2 py-1 text-xs font-medium cursor-pointer ${TASK_PRIORITY_COLORS[i.priority || 'medium']}`}
+                  title="סטטוס"
+                  aria-label="סטטוס המשימה"
+                >
+                  {(Object.keys(TASK_PRIORITY_LABELS) as TaskPriority[]).map(p => (
+                    <option key={p} value={p}>{TASK_PRIORITY_LABELS[p]}</option>
+                  ))}
+                </select>
+              )}
               <button
                 onClick={() => startEdit(i)}
                 className="shrink-0 p-1.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary"
