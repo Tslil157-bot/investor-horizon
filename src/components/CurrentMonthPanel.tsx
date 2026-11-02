@@ -29,9 +29,15 @@ type Item = {
 
 const thisMonthKey = () => new Date().toISOString().slice(0, 7);
 
+const todayKey = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
 const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, onDeleteTask, onDeleteSubtask }: Props) => {
   // Re-check the month periodically so the panel switches automatically when a new month starts.
   const [baseMonth, setMonth] = useState(thisMonthKey());
+  const [view, setView] = useState<'today' | 'month'>('month');
   const [offset, setOffset] = useState(0);
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
