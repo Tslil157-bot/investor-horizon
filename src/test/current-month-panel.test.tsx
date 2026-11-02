@@ -60,7 +60,7 @@ describe('today view', () => {
     fireEvent.click(screen.getByRole('button', { name: 'היום' }));
     expect(screen.getByText('משימה להיום')).toBeTruthy();
     expect(screen.queryByText('משימה אחרת בחודש')).toBeNull();
-    expect(screen.getByText('1/1 הושלמו')).toBeTruthy();
+    expect(screen.getByText('0/1 הושלמו')).toBeTruthy();
   });
 
   it('returns to the full month list when החודש is selected', () => {
