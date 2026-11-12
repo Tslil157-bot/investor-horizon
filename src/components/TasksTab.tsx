@@ -15,6 +15,7 @@ import { Progress } from '@/components/ui/progress';
 import { CrmTask, TaskPriority, TASK_PRIORITY_LABELS, TASK_PRIORITY_COLORS, Subtask } from '@/types/investor';
 import { Fragment } from 'react';
 import CurrentMonthPanel from './CurrentMonthPanel';
+import { subtaskStart, validDateRange } from '@/lib/subtask-dates';
 
 const monthKey = (d?: string) => (d ? d.slice(0, 7) : 'none');
 const monthLabel = (d?: string) =>
@@ -103,16 +104,18 @@ const SortableTaskItem = ({
   const [editingSubId, setEditingSubId] = useState<string | null>(null);
   const [editSubTitle, setEditSubTitle] = useState('');
   const [editSubDue, setEditSubDue] = useState('');
+  const [editSubStart, setEditSubStart] = useState('');
   const startEditSub = (sub: Subtask) => {
     setEditingSubId(sub.id);
     setEditSubTitle(sub.title);
     setEditSubDue(sub.dueDate || '');
+    setEditSubStart(sub.startDate || '');
   };
 
   const saveEditSub = (id: string) => {
     const t = editSubTitle.trim();
-    if (!t) return;
-    onUpdateSubtask?.(id, { title: t, dueDate: editSubDue || null, startDate: null });
+    if (!t || !validDateRange(editSubStart, editSubDue)) return;
+    onUpdateSubtask?.(id, { title: t, dueDate: editSubDue || null, startDate: editSubStart || null });
     setEditingSubId(null);
   };
 
@@ -215,15 +218,15 @@ const SortableTaskItem = ({
             exit={{ height: 0, opacity: 0 }}
             style={{ overflow: 'hidden' }}
           >
-            <div className="px-5 pb-4 pr-14 space-y-2 border-t border-border pt-3">
+            <div className="px-3 sm:px-5 pb-4 sm:pr-14 space-y-2 border-t border-border pt-3">
               {task.subtasks?.map((sub, i) => {
-                const m = monthKey(sub.dueDate);
-                const prevM = i > 0 ? monthKey(task.subtasks![i - 1].dueDate) : null;
+                const m = monthKey(subtaskStart(sub));
+                const prevM = i > 0 ? monthKey(subtaskStart(task.subtasks?.[i - 1] || {})) : null;
                 return (
                 <Fragment key={sub.id}>
                 {m !== prevM && (
                   <div className="flex items-center gap-2 pt-2 first:pt-0">
-                    <span className="text-xs font-bold text-primary bg-primary/10 rounded-md px-2 py-0.5">{monthLabel(sub.dueDate)}</span>
+                    <span className="text-xs font-bold text-primary bg-primary/10 rounded-md px-2 py-0.5">{monthLabel(subtaskStart(sub))}</span>
                     <div className="flex-1 h-px bg-border" />
                   </div>
                 )}
@@ -240,18 +243,25 @@ const SortableTaskItem = ({
                     className="h-8 text-sm flex-1 min-w-[9rem] bg-background"
                     autoFocus
                   />
-                  <label className="inline-flex items-center gap-1 text-xs text-muted-foreground shrink-0">
+                  <label className="inline-flex flex-col gap-1 text-xs text-muted-foreground">
+                    מתאריך
+                    <Input type="date" value={editSubStart} max={editSubDue || undefined} onChange={e => setEditSubStart(e.target.value)} aria-label="מתאריך" className="h-10 w-36 bg-background" />
+                  </label>
+                  <label className="inline-flex flex-col gap-1 text-xs text-muted-foreground">
+                    עד תאריך / תאריך ביצוע
                     <CalendarCheck className="w-3 h-3" />
                     <Input
                       type="date"
                       value={editSubDue}
                       onChange={e => setEditSubDue(e.target.value)}
-                      title="תאריך ביצוע"
+                      title="עד תאריך"
+                      aria-label="עד תאריך"
+                      min={editSubStart || undefined}
                       className="h-8 text-xs w-[8rem] bg-background border-0 px-1"
                     />
                   </label>
                   <div className="flex items-center gap-0.5 shrink-0">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => saveEditSub(sub.id)} title="שמור">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => saveEditSub(sub.id)} disabled={!validDateRange(editSubStart, editSubDue)} title="שמור">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500" />
                     </Button>
                     <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditingSubId(null)} title="בטל">
@@ -278,26 +288,11 @@ const SortableTaskItem = ({
                       {sub.title}
                     </span>
 
-                    <label
-                      className={`inline-flex items-center gap-1 text-xs rounded-md px-1.5 py-0.5 cursor-pointer ${
-                        sub.dueDate && !sub.completed && isOverdue(sub.dueDate)
-                          ? 'bg-red-50 text-destructive'
-                          : sub.dueDate && !sub.completed && isDueSoon(sub.dueDate)
-                          ? 'bg-amber-50 text-amber-700'
-                          : 'bg-secondary text-muted-foreground'
-                      }`}
-                    >
-                      <CalendarCheck className="w-3 h-3" />
-                      {sub.dueDate ? formatDate(sub.dueDate) : 'תאריך ביצוע'}
+                    <Button variant="ghost" size="sm" onClick={() => startEditSub(sub)} className={`h-auto whitespace-normal text-start text-xs px-2 py-1 ${sub.dueDate && !sub.completed && isOverdue(sub.dueDate) ? 'text-destructive bg-destructive/10' : 'bg-secondary text-muted-foreground'}`}>
+                      <CalendarCheck className="w-3 h-3 shrink-0" />
+                      {sub.startDate ? `מ־${formatDate(sub.startDate)}${sub.dueDate ? ` עד ${formatDate(sub.dueDate)}` : ''}` : sub.dueDate ? formatDate(sub.dueDate) : 'תאריך ביצוע'}
                       {sub.dueDate && !sub.completed && isOverdue(sub.dueDate) && ' (באיחור)'}
-                      <input
-                        type="date"
-                        value={sub.dueDate || ''}
-                        onChange={e => onUpdateSubtask?.(sub.id, { dueDate: e.target.value || null, startDate: null })}
-                        className="w-0 h-0 opacity-0 absolute"
-                        onClick={e => { try { (e.currentTarget as HTMLInputElement).showPicker?.(); } catch {} }}
-                      />
-                    </label>
+                    </Button>
                   </div>
                   <button onClick={() => startEditSub(sub)} className="sm:opacity-0 sm:group-hover/sub:opacity-100 transition-opacity p-1" title="ערוך סעיף">
                     <Pencil className="w-3.5 h-3.5 text-muted-foreground hover:text-foreground" />
@@ -311,23 +306,18 @@ const SortableTaskItem = ({
               );
               })}
 
-              <div className="flex items-center gap-2 mt-2">
-                <Input
-                  value={newSubtaskText}
-                  onChange={e => onNewSubtaskTextChange(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') onAddSubtask(); }}
-                  placeholder="הוסף סעיף..."
-                  className="h-9 text-sm flex-1 bg-secondary/50 border-0"
-                />
-                <Input
-                  type="date"
-                  value={newSubtaskDate}
-                  onChange={e => onNewSubtaskDateChange(e.target.value)}
-                  title="תאריך ביצוע לסעיף"
-                  className="h-9 text-sm w-[8rem] shrink-0 bg-secondary/50 border-0"
-                />
-                <Button size="sm" variant="ghost" className="h-9 px-3" onClick={onAddSubtask}>
-                  <Plus className="w-4 h-4" />
+              <div className="flex flex-wrap items-end gap-2 mt-2">
+                <Input value={newSubtaskText} onChange={e => onNewSubtaskTextChange(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') onAddSubtask(); }} placeholder="הוסף סעיף..." className="h-11 text-sm w-full bg-secondary/50" />
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground flex-1 min-w-0">
+                  מתאריך
+                  <Input type="date" value={newSubtaskStartDate} max={newSubtaskDate || undefined} onChange={e => onNewSubtaskStartDateChange(e.target.value)} aria-label="מתאריך לסעיף חדש" className="h-11 w-full min-w-0 bg-secondary/50" />
+                </label>
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground flex-1 min-w-0">
+                  עד תאריך / תאריך ביצוע
+                  <Input type="date" value={newSubtaskDate} min={newSubtaskStartDate || undefined} onChange={e => onNewSubtaskDateChange(e.target.value)} aria-label="עד תאריך לסעיף חדש" className="h-11 w-full min-w-0 bg-secondary/50" />
+                </label>
+                <Button size="icon" variant="ghost" className="h-11 w-11 shrink-0" disabled={!validDateRange(newSubtaskStartDate, newSubtaskDate)} onClick={onAddSubtask} aria-label="הוסף סעיף">
+                  <Plus className="w-5 h-5" />
                 </Button>
               </div>
             </div>
@@ -443,9 +433,9 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
 
   const handleAddSubtask = (taskId: string) => {
     const text = newSubtaskText[taskId]?.trim();
-    if (!text || !onAddSubtask) return;
+    if (!text || !onAddSubtask || !validDateRange(newSubtaskStartDate[taskId], newSubtaskDate[taskId])) return;
     const task = tasks.find(t => t.id === taskId);
-    onAddSubtask(taskId, text, (task?.subtasks?.length || 0), newSubtaskDate[taskId] || undefined);
+    onAddSubtask(taskId, text, (task?.subtasks?.length || 0), newSubtaskDate[taskId] || undefined, newSubtaskStartDate[taskId] || undefined);
     setNewSubtaskText(prev => ({ ...prev, [taskId]: '' }));
     setNewSubtaskDate(prev => ({ ...prev, [taskId]: '' }));
     setNewSubtaskStartDate(prev => ({ ...prev, [taskId]: '' }));

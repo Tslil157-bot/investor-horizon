@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, CheckCircle2, Circle, ChevronRight, ChevronLeft, Pencil, Save, X, Snowflake, Trash2 } from 'lucide-react';
 import { CrmTask, TASK_PRIORITY_LABELS, TASK_PRIORITY_COLORS, TaskPriority } from '@/types/investor';
 import { Button } from '@/components/ui/button';
+import { rangeOverlaps, validDateRange } from '@/lib/subtask-dates';
 
 interface Props {
   tasks: CrmTask[];
@@ -18,13 +19,14 @@ type Item = {
   id: string;
   parentId?: string;
   date: string;
+  startDate?: string;
   title: string;
   parent?: string;
   completed: boolean;
   priority?: TaskPriority;
   setPriority?: (p: TaskPriority) => void;
   toggle: () => void;
-  save: (title: string, date: string, priority: TaskPriority) => void;
+  save: (title: string, date: string, priority: TaskPriority, startDate: string) => void;
   del: () => void;
 };
 
@@ -43,6 +45,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDate, setEditDate] = useState('');
+  const [editStart, setEditStart] = useState('');
   const [editPriority, setEditPriority] = useState<TaskPriority>('medium');
   const month = useMemo(() => {
     const [y, m] = baseMonth.split('-').map(Number);
@@ -72,30 +75,33 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
         });
       }
       task.subtasks?.forEach(s => {
-        if (matches(s.dueDate)) {
+        const monthEnd = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+        if (rangeOverlaps(s.startDate, s.dueDate, view === 'today' ? today : `${month}-01`, view === 'today' ? today : `${month}-${monthEnd}`)) {
           list.push({
-            key: `sub-${s.id}`, kind: 'subtask', id: s.id, parentId: task.id, date: s.dueDate, title: s.title, parent: task.title,
+            key: `sub-${s.id}`, kind: 'subtask', id: s.id, parentId: task.id, date: s.dueDate || s.startDate || '', startDate: s.startDate, title: s.title, parent: task.title,
             completed: s.completed, priority: task.priority,
             toggle: () => onUpdateSubtask?.(s.id, { completed: !s.completed }),
-            save: (title, date) => onUpdateSubtask?.(s.id, { title, dueDate: date || null, startDate: null }),
+            save: (title, date, _priority, startDate) => onUpdateSubtask?.(s.id, { title, dueDate: date || null, startDate: startDate || null }),
             del: () => onDeleteSubtask?.(s.id),
           });
         }
       });
     });
-    return list.sort((a, b) => (a.completed === b.completed ? a.date.localeCompare(b.date) : a.completed ? 1 : -1));
+    return list.sort((a, b) => (a.completed === b.completed ? (a.startDate || a.date).localeCompare(b.startDate || b.date) : a.completed ? 1 : -1));
   }, [tasks, month, view, onToggleTask, onUpdateSubtask, onEditTask, onDeleteTask, onDeleteSubtask]);
 
   const startEdit = (i: Item) => {
     setEditingKey(i.key);
     setEditTitle(i.title);
     setEditDate(i.date);
+    setEditStart(i.startDate || '');
     setEditPriority(i.priority || 'medium');
   };
 
   const commitEdit = () => {
     const item = items.find(i => i.key === editingKey);
-    if (item && editTitle.trim()) item.save(editTitle.trim(), editDate, editPriority);
+    if (!item || !editTitle.trim() || !validDateRange(editStart, editDate)) return;
+    item.save(editTitle.trim(), editDate, editPriority, editStart);
     setEditingKey(null);
   };
 
@@ -108,8 +114,8 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
 
   return (
     <div className="mb-6 rounded-2xl border border-primary/20 bg-gradient-subtle p-4 shadow-card">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div className="flex flex-wrap items-center gap-1">
           {view === 'month' && (
             <button onClick={() => setOffset(o => o - 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש קודם">
               <ChevronRight className="w-5 h-5 text-primary" />
@@ -159,13 +165,22 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
                   className="flex-1 min-w-0 rounded-md border border-border bg-background px-3 py-2 text-sm"
                   placeholder="כותרת"
                 />
+                {i.kind === 'subtask' && (
+                  <label className="flex flex-col gap-1 text-xs text-muted-foreground">מתאריך
+                    <input type="date" value={editStart} max={editDate || undefined} onChange={e => setEditStart(e.target.value)} aria-label="מתאריך" className="rounded-md border border-border bg-background px-2 py-2 text-sm sm:w-40" />
+                  </label>
+                )}
+                <label className="flex flex-col gap-1 text-xs text-muted-foreground">{i.kind === 'subtask' ? 'עד תאריך / תאריך ביצוע' : 'תאריך ביצוע'}
                 <input
                   type="date"
                   value={editDate}
                   onChange={e => setEditDate(e.target.value)}
                   className="rounded-md border border-border bg-background px-2 py-2 text-sm sm:w-40"
                   title="תאריך ביצוע"
+                  aria-label={i.kind === 'subtask' ? 'עד תאריך' : 'תאריך ביצוע'}
+                  min={editStart || undefined}
                 />
+                </label>
                 {i.kind === 'task' && (
                   <select
                     value={editPriority}
@@ -178,9 +193,9 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
                   </select>
                 )}
                 <div className="flex gap-1.5 justify-end">
-                  <button onClick={commitEdit} className="p-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90" title="שמור">
+                  <Button size="icon" disabled={!validDateRange(editStart, editDate)} onClick={commitEdit} title="שמור">
                     <Save className="w-4 h-4" />
-                  </button>
+                  </Button>
                   <button onClick={cancelEdit} className="p-2 rounded-md border border-border hover:bg-muted" title="בטל">
                     <X className="w-4 h-4" />
                   </button>
@@ -188,7 +203,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
               </div>
             </li>
           ) : (
-            <li key={i.key} className="flex items-center gap-3 bg-card rounded-xl px-3 py-2.5 group shadow-card hover:shadow-card-hover transition-shadow">
+            <li key={i.key} className="flex flex-wrap items-center gap-3 bg-card rounded-xl px-3 py-2.5 group shadow-card hover:shadow-card-hover transition-shadow">
               <button onClick={i.toggle} className="shrink-0">
                 {i.completed ? <CheckCircle2 className="w-5 h-5 text-emerald-500" /> : <Circle className="w-5 h-5 text-muted-foreground" />}
               </button>
@@ -241,8 +256,8 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
                   <Trash2 className="w-4 h-4" />
                 </Button>
               )}
-              <span className="text-xs text-muted-foreground shrink-0">
-                {new Date(i.date + 'T00:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'short' })}
+              <span className="text-xs text-muted-foreground w-full sm:w-auto sm:max-w-44 sm:shrink-0">
+                {i.startDate && <>מ־{new Date(i.startDate + 'T00:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'short' })} עד </>}{new Date(i.date + 'T00:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'short' })}
               </span>
             </li>
           ))}

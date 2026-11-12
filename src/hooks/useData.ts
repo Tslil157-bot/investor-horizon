@@ -179,8 +179,9 @@ export const useTasks = () => {
             title: s.title,
             completed: s.completed,
             sortOrder: s.sort_order,
-            // Single execution date; legacy start-only dates fall back into it.
-            dueDate: s.due_date || s.start_date || undefined,
+            // Preserve single-day dates and optional multi-day ranges.
+            dueDate: s.due_date || undefined,
+            startDate: s.start_date || undefined,
           };
           if (!subtasksMap[s.task_id]) subtasksMap[s.task_id] = [];
           subtasksMap[s.task_id].push(sub);
@@ -188,8 +189,8 @@ export const useTasks = () => {
 
         // Sort each task's subtasks by execution date; undated at the end.
         Object.values(subtasksMap).forEach(list => list.sort((a, b) => {
-          const da = a.dueDate || '9999-12-31';
-          const db = b.dueDate || '9999-12-31';
+          const da = a.startDate || a.dueDate || '9999-12-31';
+          const db = b.startDate || b.dueDate || '9999-12-31';
           if (da !== db) return da < db ? -1 : 1;
           return a.sortOrder - b.sortOrder;
         }));

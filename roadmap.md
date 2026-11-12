@@ -1,0 +1,3 @@
+- [x] Add and edit optional date ranges on sections, preserving single-day dates.
+- [x] Show sections throughout their ranges in today/month lists and sort by first date.
+- [x] Test date rules and verify saving in the signed-in app; temporary test project removed.

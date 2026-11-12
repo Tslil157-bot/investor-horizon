@@ -15,6 +15,18 @@ const project: CrmTask = {
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
+describe('editing section ranges from the calendar', () => {
+  it('preserves and saves both dates', () => {
+    const update = vi.fn();
+    render(<CurrentMonthPanel tasks={[{ ...project, subtasks: [{ id: 'range', taskId: 'project', title: 'טווח ימים', completed: false, sortOrder: 0, startDate: date.slice(0, 7) + '-10', dueDate: date }] }]} onToggleTask={vi.fn()} onUpdateSubtask={update} />);
+    fireEvent.click(screen.getByTitle('עריכה'));
+    fireEvent.change(screen.getByLabelText('מתאריך'), { target: { value: date.slice(0, 7) + '-11' } });
+    fireEvent.change(screen.getByLabelText('עד תאריך'), { target: { value: date.slice(0, 7) + '-18' } });
+    fireEvent.click(screen.getByTitle('שמור'));
+    expect(update).toHaveBeenCalledExactlyOnceWith('range', { title: 'טווח ימים', startDate: date.slice(0, 7) + '-11', dueDate: date.slice(0, 7) + '-18' });
+  });
+});
+
 describe('month list project deletion safety', () => {
   it('shows dated sections, not the project as a deletable task', () => {
     render(<CurrentMonthPanel tasks={[project]} onToggleTask={vi.fn()} onDeleteTask={vi.fn()} onDeleteSubtask={vi.fn()} />);
