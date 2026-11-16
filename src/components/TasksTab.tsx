@@ -15,6 +15,8 @@ import { Progress } from '@/components/ui/progress';
 import { CrmTask, TaskPriority, TASK_PRIORITY_LABELS, TASK_PRIORITY_COLORS, Subtask } from '@/types/investor';
 import { Fragment } from 'react';
 import CurrentMonthPanel from './CurrentMonthPanel';
+import FollowUpButton from './FollowUpButton';
+import { followUpUpdate } from '@/lib/task-follow-up';
 import { subtaskStart, validDateRange } from '@/lib/subtask-dates';
 
 const monthKey = (d?: string) => (d ? d.slice(0, 7) : 'none');
@@ -28,7 +30,7 @@ interface TasksTabProps {
   onDeleteTask: (id: string) => void;
   onToggleTask: (id: string) => void;
   onAddSubtask?: (taskId: string, title: string, sortOrder: number, dueDate?: string, startDate?: string) => void;
-  onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean; dueDate?: string | null; startDate?: string | null }) => void;
+  onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean; followUp?: boolean; dueDate?: string | null; startDate?: string | null }) => void;
   onDeleteSubtask?: (id: string) => void;
   search: string;
 }
@@ -40,6 +42,7 @@ interface SortableTaskProps {
   isActive: boolean;
   isExpanded: boolean;
   onToggle: () => void;
+  onFollowUp: (following: boolean) => void;
   onEdit: () => void;
   onDelete: () => void;
   onToggleExpand: () => void;
@@ -50,7 +53,7 @@ interface SortableTaskProps {
   newSubtaskStartDate: string;
   onNewSubtaskStartDateChange: (date: string) => void;
   onAddSubtask: () => void;
-  onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean; dueDate?: string | null; startDate?: string | null }) => void;
+  onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean; followUp?: boolean; dueDate?: string | null; startDate?: string | null }) => void;
   onDeleteSubtask?: (id: string) => void;
 }
 
@@ -87,7 +90,7 @@ const getSubtaskProgress = (subtasks?: Subtask[]) => {
 };
 
 const SortableTaskItem = ({
-  task, index, isActive, isExpanded, onToggle, onEdit, onDelete, onToggleExpand,
+  task, index, isActive, isExpanded, onToggle, onFollowUp, onEdit, onDelete, onToggleExpand,
   newSubtaskText, onNewSubtaskTextChange, newSubtaskDate, onNewSubtaskDateChange, newSubtaskStartDate, onNewSubtaskStartDateChange, onAddSubtask, onUpdateSubtask, onDeleteSubtask,
 }: SortableTaskProps) => {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.id });
@@ -195,6 +198,7 @@ const SortableTaskItem = ({
         </div>
 
         <div className="flex flex-col sm:flex-row items-center gap-0.5 sm:gap-1 shrink-0">
+          <FollowUpButton following={task.followUp} onChange={onFollowUp} />
           {(task.subtasks && task.subtasks.length > 0) && (
             <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9" onClick={onToggleExpand}>
               {isExpanded ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronLeft className="w-4 h-4 text-muted-foreground" />}
@@ -294,6 +298,7 @@ const SortableTaskItem = ({
                       {sub.dueDate && !sub.completed && isOverdue(sub.dueDate) && ' (באיחור)'}
                     </Button>
                   </div>
+                  {onUpdateSubtask && <FollowUpButton following={sub.followUp} onChange={following => onUpdateSubtask(sub.id, followUpUpdate(following))} />}
                   <button onClick={() => startEditSub(sub)} className="sm:opacity-0 sm:group-hover/sub:opacity-100 transition-opacity p-1" title="ערוך סעיף">
                     <Pencil className="w-3.5 h-3.5 text-muted-foreground hover:text-foreground" />
                   </button>
@@ -551,6 +556,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                         isActive={true}
                         isExpanded={expandedTasks.has(task.id)}
                         onToggle={() => onToggleTask(task.id)}
+                        onFollowUp={following => onEditTask(task.id, followUpUpdate(following))}
                         onEdit={() => openEdit(task)}
                         onDelete={() => onDeleteTask(task.id)}
                         onToggleExpand={() => toggleExpand(task.id)}
@@ -583,6 +589,7 @@ const TasksTab = ({ tasks, onAddTask, onEditTask, onDeleteTask, onToggleTask, on
                     isActive={false}
                     isExpanded={expandedTasks.has(task.id)}
                     onToggle={() => onToggleTask(task.id)}
+                        onFollowUp={following => onEditTask(task.id, followUpUpdate(following))}
                     onEdit={() => openEdit(task)}
                     onDelete={() => onDeleteTask(task.id)}
                     onToggleExpand={() => toggleExpand(task.id)}

@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { Investor, DevCompany, CrmTask, InvestorStatus, DevCompanyStatus, Sector, DocLink, TaskPriority, Subtask } from '@/types/investor';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { completionFollowUpUpdate } from '@/lib/task-follow-up';
 
 // ===== Investors =====
 export const useInvestors = () => {
@@ -178,6 +179,7 @@ export const useTasks = () => {
             taskId: s.task_id,
             title: s.title,
             completed: s.completed,
+            followUp: s.follow_up,
             sortOrder: s.sort_order,
             // Preserve single-day dates and optional multi-day ranges.
             dueDate: s.due_date || undefined,
@@ -205,6 +207,7 @@ export const useTasks = () => {
         category: (row as any).category || undefined,
         priority: row.priority as TaskPriority,
         completed: row.completed,
+        followUp: row.follow_up,
         docLinks: (row.doc_links as unknown as DocLink[]) || [],
         subtasks: subtasksMap[row.id] || [],
         sortOrder: (row as any).sort_order ?? 0,
@@ -227,6 +230,7 @@ export const useAddTask = () => {
         category: data.category || null,
         priority: data.priority,
         completed: data.completed,
+        follow_up: data.completed ? false : data.followUp ?? false,
         doc_links: data.docLinks as any,
         sort_order: data.sortOrder ?? 0,
       } as any);
@@ -248,6 +252,8 @@ export const useUpdateTask = () => {
       if (data.priority !== undefined) update.priority = data.priority;
       if (data.completed !== undefined) update.completed = data.completed;
       if (data.docLinks !== undefined) update.doc_links = data.docLinks;
+      const followUp = completionFollowUpUpdate(data);
+      if (followUp !== undefined) update.follow_up = followUp;
       if (data.sortOrder !== undefined) (update as any).sort_order = data.sortOrder;
       const { error } = await supabase.from('tasks').update(update as any).eq('id', id);
       if (error) throw error;
@@ -290,12 +296,14 @@ export const useAddSubtask = () => {
 export const useUpdateSubtask = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...data }: { id: string; title?: string; completed?: boolean; dueDate?: string | null; startDate?: string | null }) => {
-      const update: { title?: string; completed?: boolean; due_date?: string | null; start_date?: string | null } = {};
+    mutationFn: async ({ id, ...data }: { id: string; title?: string; completed?: boolean; followUp?: boolean; dueDate?: string | null; startDate?: string | null }) => {
+      const update: { title?: string; completed?: boolean; follow_up?: boolean; due_date?: string | null; start_date?: string | null } = {};
       if (data.title !== undefined) update.title = data.title;
       if (data.completed !== undefined) update.completed = data.completed;
       if (data.dueDate !== undefined) update.due_date = data.dueDate;
       if (data.startDate !== undefined) update.start_date = data.startDate;
+      const followUp = completionFollowUpUpdate(data);
+      if (followUp !== undefined) update.follow_up = followUp;
       const { error } = await supabase.from('task_subtasks').update(update).eq('id', id);
       if (error) throw error;
     },

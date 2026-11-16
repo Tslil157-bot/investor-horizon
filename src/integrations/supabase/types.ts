@@ -100,6 +100,7 @@ export type Database = {
           completed: boolean
           created_at: string
           due_date: string | null
+          follow_up: boolean
           id: string
           sort_order: number
           start_date: string | null
@@ -111,6 +112,7 @@ export type Database = {
           completed?: boolean
           created_at?: string
           due_date?: string | null
+          follow_up?: boolean
           id?: string
           sort_order?: number
           start_date?: string | null
@@ -122,6 +124,7 @@ export type Database = {
           completed?: boolean
           created_at?: string
           due_date?: string | null
+          follow_up?: boolean
           id?: string
           sort_order?: number
           start_date?: string | null
@@ -148,6 +151,7 @@ export type Database = {
           description: string
           doc_links: Json
           due_date: string | null
+          follow_up: boolean
           id: string
           priority: string
           sort_order: number
@@ -162,6 +166,7 @@ export type Database = {
           description?: string
           doc_links?: Json
           due_date?: string | null
+          follow_up?: boolean
           id?: string
           priority?: string
           sort_order?: number
@@ -176,6 +181,7 @@ export type Database = {
           description?: string
           doc_links?: Json
           due_date?: string | null
+          follow_up?: boolean
           id?: string
           priority?: string
           sort_order?: number

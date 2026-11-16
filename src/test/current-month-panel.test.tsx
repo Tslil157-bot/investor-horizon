@@ -15,6 +15,30 @@ const project: CrmTask = {
 
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
+describe('follow-up from the calendar', () => {
+  it('places a standalone task in follow-up without changing priority or dates', () => {
+    const update = vi.fn();
+    render(<CurrentMonthPanel tasks={[{ ...project, subtasks: [] }]} onToggleTask={vi.fn()} onEditTask={update} />);
+    fireEvent.click(screen.getByRole('button', { name: 'העברה למעקב' }));
+    expect(update).toHaveBeenCalledExactlyOnceWith('project', { followUp: true, completed: false });
+  });
+  it('places only the selected section in follow-up', () => {
+    const update = vi.fn();
+    render(<CurrentMonthPanel tasks={[project]} onToggleTask={vi.fn()} onUpdateSubtask={update} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'העברה למעקב' })[0]);
+    expect(update).toHaveBeenCalledExactlyOnceWith('section-1', { followUp: true, completed: false });
+  });
+  it('can remove an item from follow-up in today view', () => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const update = vi.fn();
+    render(<CurrentMonthPanel tasks={[{ ...project, subtasks: [], dueDate: today, followUp: true }]} onToggleTask={vi.fn()} onEditTask={update} />);
+    fireEvent.click(screen.getByRole('button', { name: 'היום' }));
+    fireEvent.click(screen.getByRole('button', { name: 'הסרה ממעקב' }));
+    expect(update).toHaveBeenCalledExactlyOnceWith('project', { followUp: false });
+  });
+});
+
 describe('editing section ranges from the calendar', () => {
   it('preserves and saves both dates', () => {
     const update = vi.fn();

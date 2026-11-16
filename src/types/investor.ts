@@ -116,6 +116,7 @@ export interface Subtask {
   taskId: string;
   title: string;
   completed: boolean;
+  followUp?: boolean;
   sortOrder: number;
   dueDate?: string;
   startDate?: string;
@@ -129,6 +130,7 @@ export interface CrmTask {
   category?: string;
   priority: TaskPriority;
   completed: boolean;
+  followUp?: boolean;
   docLinks: DocLink[];
   subtasks?: Subtask[];
   sortOrder: number;

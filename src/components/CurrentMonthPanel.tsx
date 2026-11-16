@@ -3,11 +3,13 @@ import { CalendarDays, CheckCircle2, Circle, ChevronRight, ChevronLeft, Pencil, 
 import { CrmTask, TASK_PRIORITY_LABELS, TASK_PRIORITY_COLORS, TaskPriority } from '@/types/investor';
 import { Button } from '@/components/ui/button';
 import { rangeOverlaps, validDateRange } from '@/lib/subtask-dates';
+import FollowUpButton from './FollowUpButton';
+import { followUpUpdate } from '@/lib/task-follow-up';
 
 interface Props {
   tasks: CrmTask[];
   onToggleTask: (id: string) => void;
-  onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean; dueDate?: string | null; startDate?: string | null }) => void;
+  onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean; followUp?: boolean; dueDate?: string | null; startDate?: string | null }) => void;
   onEditTask?: (id: string, data: Partial<Omit<CrmTask, 'id'>>) => void;
   onDeleteTask?: (id: string) => void;
   onDeleteSubtask?: (id: string) => void;
@@ -23,6 +25,8 @@ type Item = {
   title: string;
   parent?: string;
   completed: boolean;
+  followUp?: boolean;
+  setFollowUp?: (following: boolean) => void;
   priority?: TaskPriority;
   setPriority?: (p: TaskPriority) => void;
   toggle: () => void;
@@ -68,6 +72,8 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
         list.push({
           key: `task-${task.id}`, kind: 'task', id: task.id, date: task.dueDate, title: task.title,
           completed: task.completed, priority: task.priority,
+          followUp: task.followUp,
+          setFollowUp: onEditTask ? following => onEditTask(task.id, followUpUpdate(following)) : undefined,
           setPriority: (p: TaskPriority) => onEditTask?.(task.id, { priority: p }),
           toggle: () => onToggleTask(task.id),
           save: (title, date, priority) => onEditTask?.(task.id, { title, dueDate: date || undefined, priority }),
@@ -80,6 +86,8 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
           list.push({
             key: `sub-${s.id}`, kind: 'subtask', id: s.id, parentId: task.id, date: s.dueDate || s.startDate || '', startDate: s.startDate, title: s.title, parent: task.title,
             completed: s.completed, priority: task.priority,
+            followUp: s.followUp,
+            setFollowUp: onUpdateSubtask ? following => onUpdateSubtask(s.id, followUpUpdate(following)) : undefined,
             toggle: () => onUpdateSubtask?.(s.id, { completed: !s.completed }),
             save: (title, date, _priority, startDate) => onUpdateSubtask?.(s.id, { title, dueDate: date || null, startDate: startDate || null }),
             del: () => onDeleteSubtask?.(s.id),
@@ -207,7 +215,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
               <button onClick={i.toggle} className="shrink-0">
                 {i.completed ? <CheckCircle2 className="w-5 h-5 text-emerald-500" /> : <Circle className="w-5 h-5 text-muted-foreground" />}
               </button>
-              <div className="flex-1 min-w-0">
+              <div className="flex-1 min-w-0 basis-3/4 sm:basis-0">
                 <p className={`text-sm break-words ${i.completed ? 'line-through text-muted-foreground' : 'text-foreground'}`}>{i.title}</p>
                 <div className="flex items-center gap-2 flex-wrap">
                   {i.parent && <p className="text-xs text-muted-foreground truncate">סעיף של: {i.parent}</p>}
@@ -231,6 +239,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
                   ))}
                 </select>
               )}
+              {i.setFollowUp && <FollowUpButton following={i.followUp} onChange={i.setFollowUp} />}
               <button
                 onClick={() => startEdit(i)}
                 className="shrink-0 p-1.5 rounded-md hover:bg-primary/10 text-muted-foreground hover:text-primary"
