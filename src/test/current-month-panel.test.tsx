@@ -28,14 +28,39 @@ describe('follow-up from the calendar', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'העברה למעקב' })[0]);
     expect(update).toHaveBeenCalledExactlyOnceWith('section-1', { followUp: true, completed: false });
   });
-  it('can remove an item from follow-up in today view', () => {
+  it('can remove an item from the dedicated follow-up list', () => {
     const now = new Date();
     const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     const update = vi.fn();
-    render(<CurrentMonthPanel tasks={[{ ...project, subtasks: [], dueDate: today, followUp: true }]} onToggleTask={vi.fn()} onEditTask={update} />);
-    fireEvent.click(screen.getByRole('button', { name: 'היום' }));
+    render(<CurrentMonthPanel followUpOnly tasks={[{ ...project, subtasks: [], dueDate: today, followUp: true }]} onToggleTask={vi.fn()} onEditTask={update} />);
     fireEvent.click(screen.getByRole('button', { name: 'הסרה ממעקב' }));
     expect(update).toHaveBeenCalledExactlyOnceWith('project', { followUp: false });
+  });
+});
+
+describe('separate follow-up list', () => {
+  it('excludes following tasks and sections from month and today lists', () => {
+    const tasks = [{ ...project, subtasks: project.subtasks?.map((s, i) => ({ ...s, followUp: i === 0 })) }, { ...project, id: 'following', title: 'משימה במעקב', subtasks: [], followUp: true }];
+    render(<CurrentMonthPanel tasks={tasks} onToggleTask={vi.fn()} />);
+    expect(screen.queryByText('לבדוק על ירידים')).toBeNull();
+    expect(screen.queryByText('משימה במעקב')).toBeNull();
+    expect(screen.getByText('קמפיינים ממומנים')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'היום' }));
+    expect(screen.queryByText('לבדוק על ירידים')).toBeNull();
+    expect(screen.queryByText('משימה במעקב')).toBeNull();
+  });
+  it('includes following items regardless of date and excludes regular items', () => {
+    render(<CurrentMonthPanel followUpOnly tasks={[{ ...project, subtasks: project.subtasks?.map((s, i) => ({ ...s, followUp: i === 0, dueDate: undefined })) }, { ...project, id: 'following', title: 'משימה במעקב', subtasks: [], followUp: true, dueDate: '2027-01-01' }]} onToggleTask={vi.fn()} />);
+    expect(screen.getByText('לבדוק על ירידים')).toBeTruthy();
+    expect(screen.getByText('משימה במעקב')).toBeTruthy();
+    expect(screen.queryByText('קמפיינים ממומנים')).toBeNull();
+  });
+  it('keeps following projects non-deletable and hides their sections from the calendar', () => {
+    const view = render(<CurrentMonthPanel tasks={[{ ...project, followUp: true }]} onToggleTask={vi.fn()} />);
+    expect(screen.queryByText('לבדוק על ירידים')).toBeNull();
+    view.rerender(<CurrentMonthPanel followUpOnly tasks={[{ ...project, followUp: true }]} onToggleTask={vi.fn()} onDeleteTask={vi.fn()} />);
+    expect(screen.getByText('באמונה שלמה')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'מחיקת משימה' })).toBeNull();
   });
 });
 

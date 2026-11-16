@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, CheckCircle2, Circle, ChevronRight, ChevronLeft, Pencil, Save, X, Snowflake, Trash2 } from 'lucide-react';
+import { CalendarDays, CheckCircle2, Circle, ChevronRight, ChevronLeft, Pencil, Save, X, Snowflake, Trash2, Eye } from 'lucide-react';
 import { CrmTask, TASK_PRIORITY_LABELS, TASK_PRIORITY_COLORS, TaskPriority } from '@/types/investor';
 import { Button } from '@/components/ui/button';
 import { rangeOverlaps, validDateRange } from '@/lib/subtask-dates';
@@ -7,6 +7,7 @@ import FollowUpButton from './FollowUpButton';
 import { followUpUpdate } from '@/lib/task-follow-up';
 
 interface Props {
+  followUpOnly?: boolean;
   tasks: CrmTask[];
   onToggleTask: (id: string) => void;
   onUpdateSubtask?: (id: string, data: { title?: string; completed?: boolean; followUp?: boolean; dueDate?: string | null; startDate?: string | null }) => void;
@@ -41,7 +42,7 @@ const todayKey = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, onDeleteTask, onDeleteSubtask }: Props) => {
+const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, onDeleteTask, onDeleteSubtask, followUpOnly = false }: Props) => {
   // Re-check the month periodically so the panel switches automatically when a new month starts.
   const [baseMonth, setMonth] = useState(thisMonthKey());
   const [view, setView] = useState<'today' | 'month'>('month');
@@ -67,10 +68,11 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
     // In today view, only items dated exactly today; in month view, the whole month.
     const matches = (date?: string) => (view === 'today' ? date === today : !!date?.startsWith(month));
     tasks.forEach(task => {
+      if (!followUpOnly && task.followUp) return;
       // Tasks with sections are projects; only their sections belong in the month list.
-      if (!task.subtasks?.length && matches(task.dueDate)) {
+      if (followUpOnly ? task.followUp : !task.subtasks?.length && matches(task.dueDate)) {
         list.push({
-          key: `task-${task.id}`, kind: 'task', id: task.id, date: task.dueDate, title: task.title,
+          key: `task-${task.id}`, kind: 'task', id: task.id, date: task.dueDate || '', title: task.title,
           completed: task.completed, priority: task.priority,
           followUp: task.followUp,
           setFollowUp: onEditTask ? following => onEditTask(task.id, followUpUpdate(following)) : undefined,
@@ -82,7 +84,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
       }
       task.subtasks?.forEach(s => {
         const monthEnd = new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
-        if (rangeOverlaps(s.startDate, s.dueDate, view === 'today' ? today : `${month}-01`, view === 'today' ? today : `${month}-${monthEnd}`)) {
+        if (followUpOnly ? s.followUp && !task.followUp : !s.followUp && rangeOverlaps(s.startDate, s.dueDate, view === 'today' ? today : `${month}-01`, view === 'today' ? today : `${month}-${monthEnd}`)) {
           list.push({
             key: `sub-${s.id}`, kind: 'subtask', id: s.id, parentId: task.id, date: s.dueDate || s.startDate || '', startDate: s.startDate, title: s.title, parent: task.title,
             completed: s.completed, priority: task.priority,
@@ -96,7 +98,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
       });
     });
     return list.sort((a, b) => (a.completed === b.completed ? (a.startDate || a.date).localeCompare(b.startDate || b.date) : a.completed ? 1 : -1));
-  }, [tasks, month, view, onToggleTask, onUpdateSubtask, onEditTask, onDeleteTask, onDeleteSubtask]);
+  }, [tasks, month, view, followUpOnly, onToggleTask, onUpdateSubtask, onEditTask, onDeleteTask, onDeleteSubtask]);
 
   const startEdit = (i: Item) => {
     setEditingKey(i.key);
@@ -121,27 +123,27 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
   const done = items.filter(i => i.completed).length;
 
   return (
-    <div className="mb-6 rounded-2xl border border-primary/20 bg-gradient-subtle p-4 shadow-card">
+    <section aria-label={followUpOnly ? 'משימות מעקב' : 'משימות לפי תאריך'} className="mb-6 rounded-2xl border border-primary/20 bg-gradient-subtle p-4 shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div className="flex flex-wrap items-center gap-1">
-          {view === 'month' && (
+          {!followUpOnly && view === 'month' && (
             <button onClick={() => setOffset(o => o - 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש קודם">
               <ChevronRight className="w-5 h-5 text-primary" />
             </button>
           )}
           <h3 className="font-bold text-primary flex items-center gap-2">
-            <CalendarDays className="w-5 h-5" />
-            {view === 'today' ? 'היום: ' : offset === 0 ? 'החודש: ' : ''}{label}
+            {followUpOnly ? <Eye className="w-5 h-5" /> : <CalendarDays className="w-5 h-5" />}
+            {followUpOnly ? 'משימות מעקב' : <>{view === 'today' ? 'היום: ' : offset === 0 ? 'החודש: ' : ''}{label}</>}
           </h3>
-          {view === 'month' && (
+          {!followUpOnly && view === 'month' && (
             <button onClick={() => setOffset(o => o + 1)} className="p-1.5 rounded-md hover:bg-primary/10" title="חודש הבא">
               <ChevronLeft className="w-5 h-5 text-primary" />
             </button>
           )}
-          {view === 'month' && offset !== 0 && (
+          {!followUpOnly && view === 'month' && offset !== 0 && (
             <button onClick={() => setOffset(0)} className="text-xs text-primary underline mr-1">חזרה להחודש</button>
           )}
-          <div className="flex rounded-full border border-primary/20 bg-background p-0.5 mr-2 text-xs font-medium" role="group" aria-label="הצגה לפי יום או חודש">
+          {!followUpOnly && <div className="flex rounded-full border border-primary/20 bg-background p-0.5 mr-2 text-xs font-medium" role="group" aria-label="הצגה לפי יום או חודש">
             <button
               onClick={() => setView('today')}
               className={`rounded-full px-3 py-1 transition-colors ${view === 'today' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-primary'}`}
@@ -154,12 +156,12 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
             >
               החודש
             </button>
-          </div>
+          </div>}
         </div>
-        <span className="text-xs font-medium text-primary bg-primary/10 rounded-full px-2.5 py-1">{done}/{items.length} הושלמו</span>
+        <span className="text-xs font-medium text-primary bg-primary/10 rounded-full px-2.5 py-1">{followUpOnly ? `${items.length} במעקב` : `${done}/${items.length} הושלמו`}</span>
       </div>
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{view === 'today' ? 'אין משימות או סעיפים עם תאריך ביצוע היום' : 'אין משימות או סעיפים עם תאריך ביצוע בחודש זה'}</p>
+        <p className="text-sm text-muted-foreground">{followUpOnly ? 'אין משימות במעקב' : view === 'today' ? 'אין משימות או סעיפים עם תאריך ביצוע היום' : 'אין משימות או סעיפים עם תאריך ביצוע בחודש זה'}</p>
       ) : (
         <ul className="space-y-1.5">
           {items.map(i => editingKey === i.key ? (
@@ -247,7 +249,7 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
               >
                 <Pencil className="w-4 h-4" />
               </button>
-              {(i.kind === 'subtask' ? onDeleteSubtask : onDeleteTask) && (
+              {(i.kind === 'subtask' ? onDeleteSubtask : onDeleteTask && !tasks.find(task => task.id === i.id)?.subtasks?.length) && (
                 <Button
                   variant="ghost"
                   size="icon"
@@ -265,14 +267,14 @@ const CurrentMonthPanel = ({ tasks, onToggleTask, onUpdateSubtask, onEditTask, o
                   <Trash2 className="w-4 h-4" />
                 </Button>
               )}
-              <span className="text-xs text-muted-foreground w-full sm:w-auto sm:max-w-44 sm:shrink-0">
+              {i.date && <span className="text-xs text-muted-foreground w-full sm:w-auto sm:max-w-44 sm:shrink-0">
                 {i.startDate && <>מ־{new Date(i.startDate + 'T00:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'short' })} עד </>}{new Date(i.date + 'T00:00:00').toLocaleDateString('he-IL', { day: 'numeric', month: 'short' })}
-              </span>
+              </span>}
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </section>
   );
 };
 
